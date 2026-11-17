@@ -287,6 +287,9 @@ A developer is identified by e-mail, so one person who commits from several addr
 ### Q11 · Bots are detected always, excluded only on request
 Bots touch many files and become hubs. scrapLog flags them on every run, in the `bot` column of `<output>.identities.csv` and in a console table with their commits, and leaves them out only with `--exclude-bots`, so the default networks stay as before. An account is a bot if its name or e-mail contains `[bot]`, is a known bot account (dependabot, renovate, github-actions, …), ends in `bot` or `robot` after a separator, or is a known automated account; `--bots FILE` adds e-mails or regular expressions. GitHub `noreply` addresses are not bots by themselves: people commit with them. Shared import accounts are treated as bots: in TensorFlow, `gardener@tensorflow.org` imports Google's internal commits, so many people are behind it; it made 1,422 of the 4,431 commits of the first trimester of 2024. Leaving it out is a research choice to state in a paper.
 
+### Q12 · Renamed files are followed only on request, and only without changes
+A file is identified by its path, so a file that was moved is two files, and developers who changed it before and after the move are not linked. `--follow-renames` links them, using the renames git reports in a log made with `--name-status -M`. Only pure renames (`R100`, content unchanged) are followed: a rename with edits may be a different file in all but name, and git's similarity threshold is a heuristic. The file is known by its latest path; every rename and whether it was followed is listed in `<output>.renames.csv`. Following is time-aware: a path used again after its file was moved away is a new file. In this repository's own history, a wrapper script created at the path of a module that had been moved into `scraplog/` was one file by path, and is a separate file with `--follow-renames`; so following renames can lower weights as well as raise them.
+
 # How to use `scrapLog.py`
 You need basic skills in Git and basic skills on how to invoke Python scripts (test case scripts are implemented in bash). Knowing Python code will also help a lot. You do not need to be a programmer to use ScrapLogGit2Net, but if you are one, and find it useful, please contribute to the project.
 
@@ -303,6 +306,8 @@ Obtain the commit logs that will be the main input for ScrapLogGit2Net. In this 
 ```
 git log --pretty=format:"==%an;%ae;%ad==" --name-only > tensorFlowGitLog.IN
 ```
+
+To follow renamed files (`--follow-renames`, Q12), use `--name-status -M` instead of `--name-only`.
 
 If you are lost by this point, time to learn about Git.
 ```
@@ -562,7 +567,7 @@ Install the test dependencies first (`python -m pip install -e ".[test]"`), then
   ```
   They need two system tools that pip cannot install: `xmllint` (Debian/Ubuntu: `sudo apt install libxml2-utils`) and `unzip`. If one is missing, the scripts stop at the start with the install command. Each script exits with code 1 if any test case fails.
 
-As of November 2026 there are 414 unit tests in 40 files (411 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
+As of November 2026 there are 431 unit tests in 41 files (428 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
 
 Both the unit tests and the four acceptance scripts run on GitHub Actions for every push and every pull request into `main` (see the badges at the top). See [tests/test_guide.md](tests/test_guide.md) for how to write new tests.
 

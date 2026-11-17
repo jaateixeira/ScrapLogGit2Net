@@ -16,6 +16,7 @@ import traceback  # the standard module (unified_console.traceback is rich.trace
 from scraplog.utils.unified_console import console, inspect, print_info, print_warning, print_error, print_success, print_fatal_error
 from scraplog.utils.unified_logger import logger
 from scraplog.identity import extract_affiliation_from_email
+from scraplog.renames import Rename, parse_file_line, path_events
 from scraplog.pipeline import save_processed_data
 
 def parse_time_name_email_affiliation(
@@ -146,7 +147,8 @@ def extract_files_from_block(
         if not line or line == '\n':
             break
 
-        filename = line.rstrip('\n')
+        # --name-only: the path; --name-status: the path after the commit (scraplog/renames.py)
+        filename = parse_file_line(line).path
         ext = Path(filename).suffix.lower()
 
         if state.file_filtering_mode and is_filtered_file(filename, state):
@@ -260,6 +262,16 @@ def process_commit_block(
         commit_time, dev_name, dev_email, dev_affiliation = time_dev_info
         original_name, original_email = dev_name.strip(), dev_email
 
+        # Renames and deletions (--name-status logs), from every commit, also those left out
+        # below, so that --follow-renames does not lose a rename (scraplog/renames.py)
+        file_lines = [parse_file_line(line) for line in block[1:] if line.strip()]
+        state.renames.extend(Rename(commit_index, commit_time, fl.old_path, fl.path, fl.similarity)
+                             for fl in file_lines if fl.status == "R")
+        events = path_events(file_lines)
+        if events:
+            state.path_events_by_commit[commit_index] = events
+        state.first_and_last_commit_time = [(state.first_and_last_commit_time or [commit_time])[0], commit_time]
+
         # --mailmap: the person's proper name and e-mail (see scraplog/mailmap.py). The
         # mapped e-mail is the node and gives the affiliation.
         if state.mailmap is not None:
@@ -305,6 +317,7 @@ def process_commit_block(
 
         "appending parsed_change_log_entries with the processed commit block"
         state.parsed_change_log_entries.append(new_change_log_entry)
+        state.entry_commit_indexes.append(commit_index)
 
         # NEW: Build file history for temporal analysis
         for filename in changed_files:

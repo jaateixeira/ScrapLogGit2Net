@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 from scraplog.core.models import ProcessingState
-from scraplog.utils.unified_console import console, Table, print_info, print_tip, print_fatal_error
+from scraplog.utils.unified_console import console, Table, print_info, print_tip, print_fatal_error, print_warning
 from scraplog.identity import load_email_aggregation_config, load_email_filter_file
 from scraplog.output import export_results
 from scraplog.parsing import load_file_filter_file, process_changelog_file
@@ -21,6 +21,7 @@ from scraplog.networks.temporal import parse_duration
 from scraplog.hotspots import MAX_TOP_HOTSPOT_FILES, apply_hotspot_filter
 from scraplog.bots import load_bot_rules
 from scraplog.mailmap import load_mailmap
+from scraplog.renames import apply_rename_following
 
 
 def print_exit_info(start_time: float) -> None:
@@ -95,6 +96,10 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument('--ignore-files-with-more-than-developers', metavar='N', type=int, default=None,
                         help='ignore files changed by more than N developers, before building the '
                              'networks. Listed in <output>.ignored-files.csv')
+    parser.add_argument('--follow-renames', action='store_true',
+                        help='treat a file renamed or moved without changes (R100) as the same file under its '
+                             'latest path. Needs a log made with --name-status -M. Renames are listed in '
+                             '<output>.renames.csv')
     parser.add_argument('--exclude-bots', action='store_true',
                         help='leave out commits by bots (built-in rules plus --bots FILE) before building '
                              'the networks. Bots are always listed in the bot column of <output>.identities.csv')
@@ -168,6 +173,7 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
     if args.bots is not None:
         print_info(f"Bot list {args.bots}: {len(state.bot_rules)} entries")
     state.exclude_bots = args.exclude_bots
+    state.follow_renames = args.follow_renames
 
     if args.coedit_window is not None:
         try:
@@ -269,6 +275,16 @@ def report_ignored_hotspot_files(ignored) -> None:
     console.print(table)
 
 
+def report_followed_renames(state: ProcessingState, n_followed: int) -> None:
+    """Say how many renames --follow-renames followed (see scraplog/renames.py)."""
+    if not state.renames:
+        print_warning("--follow-renames: the log has no renames. Make it with --name-status -M: "
+                      'git log --pretty=format:"==%an;%ae;%ad==" --name-status -M > <name>.IN')
+        return
+    print_info(f"--follow-renames: followed {n_followed} of {len(state.renames)} renames "
+               f"(only renames without changes, R100, are followed)")
+
+
 def report_bots(state: ProcessingState) -> None:
     """Print the accounts detected as bots and their commits (see scraplog/bots.py)."""
     commits_by_bot = {}
@@ -300,6 +316,8 @@ def main() -> None:
     setup_processing_state(state, args)
     process_changelog_file(state, args)
     report_bots(state)
+    if state.follow_renames:
+        report_followed_renames(state, apply_rename_following(state))
     if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:
         report_ignored_hotspot_files(apply_hotspot_filter(state))
     execute_data_processing_pipeline(state)

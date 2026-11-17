@@ -242,6 +242,14 @@ class ProcessingState:
     # by bots are dropped only with --exclude-bots
     bot_rules: Optional[Any] = None
     exclude_bots: bool = False
+    # --follow-renames (scraplog/renames.py): every rename in the log (renames.Rename), the
+    # renames and deletions of each commit (by commit index, from every commit, also those
+    # left out), the commit index of each parsed entry, and the times of the first and last commit
+    follow_renames: bool = False
+    renames: list = field(default_factory=list)
+    path_events_by_commit: dict = field(default_factory=dict)
+    entry_commit_indexes: List[int] = field(default_factory=list)
+    first_and_last_commit_time: List[str] = field(default_factory=list)
     # (original name, original e-mail, name, e-mail) -> commits, for <output>.identities.csv
     identity_commits: Counter = field(default_factory=Counter)
 
