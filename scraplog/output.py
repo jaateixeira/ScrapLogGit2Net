@@ -51,11 +51,13 @@ def print_processing_summary(state: ProcessingState, in_work_file: Path, out_gra
     console.print(f"Out network graphml file: {out_graphml_file}")
     console.print(f"Total lines processed: {state.statistics.n_lines}")
     console.print(f"Total commit blocks found: {state.statistics.n_blocks}")
-    console.print(f"Successfully processed blocks: {state.statistics.n_blocks - state.statistics.n_skipped_blocks - state.statistics.n_commits_excluded_by_email_filter}")
+    console.print(f"Successfully processed blocks: {state.statistics.n_blocks - state.statistics.n_skipped_blocks - state.statistics.n_commits_excluded_by_email_filter - state.statistics.n_commits_excluded_as_bots}")
     console.print(f"Skipped/invalid blocks: {state.statistics.n_skipped_blocks}")
     if state.email_filtering_mode:
         console.print(f"Commits excluded by -fe email filter: {state.statistics.n_commits_excluded_by_email_filter}"
                       f" (emails: {', '.join(sorted(state.excluded_emails)) or 'none found in the log'})")
+    if state.exclude_bots:
+        console.print(f"Commits excluded as bots (--exclude-bots): {state.statistics.n_commits_excluded_as_bots}")
     console.print(f"Blocks changing code: {state.statistics.n_blocks_changing_code}")
     console.print(f"Files affected: {state.statistics.n_changed_files}")
     console.print(f"Validation errors: {state.statistics.n_validation_errors}")
@@ -80,7 +82,7 @@ def scraplog_run_metadata(args: argparse.Namespace) -> Dict[str, str]:
     """Version, options and input-file hashes of this scrapLog run (see scraplog.metadata)."""
     input_files = {option: getattr(args, option, None)
                    for option in ("raw", "load", "filter_emails", "filter_files", "aggregate_email_prefixes",
-                                  "mailmap")}
+                                  "mailmap", "bots")}
     return run_metadata("scrapLog.py", vars(args), input_files,
                         not_recorded=("output_file", "save", "verbose", "debug"))
 
@@ -179,7 +181,8 @@ def export_results(state: ProcessingState, args: argparse.Namespace) -> None:
         console.print(f"✓ Edge list exported to CSV file: {csv_filename}")
 
         identities_filename = csv_filename.with_name(csv_filename.name[:-len(".edges.csv")] + ".identities.csv")
-        write_identities_csv(identities_filename, state.identity_commits, metadata)
+        write_identities_csv(identities_filename, state.identity_commits, metadata,
+                             bot_reason=state.bot_rules.identity_reason if state.bot_rules is not None else None)
         console.print(f"✓ Identities (merges and possible duplicates) listed in: {identities_filename}")
 
         if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:

@@ -19,6 +19,7 @@ from scraplog.parsing import load_file_filter_file, process_changelog_file
 from scraplog.pipeline import execute_data_processing_pipeline
 from scraplog.networks.temporal import parse_duration
 from scraplog.hotspots import MAX_TOP_HOTSPOT_FILES, apply_hotspot_filter
+from scraplog.bots import load_bot_rules
 from scraplog.mailmap import load_mailmap
 
 
@@ -94,6 +95,12 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument('--ignore-files-with-more-than-developers', metavar='N', type=int, default=None,
                         help='ignore files changed by more than N developers, before building the '
                              'networks. Listed in <output>.ignored-files.csv')
+    parser.add_argument('--exclude-bots', action='store_true',
+                        help='leave out commits by bots (built-in rules plus --bots FILE) before building '
+                             'the networks. Bots are always listed in the bot column of <output>.identities.csv')
+    parser.add_argument('--bots', metavar='FILE', type=Path,
+                        help='more bot accounts, one per line: an e-mail, or re:<regex> searched in '
+                             "'Name <e-mail>'. Used for the bot column and --exclude-bots")
     parser.add_argument('--mailmap', metavar='FILE', type=Path,
                         help="merge identities with a mailmap file in Git's .mailmap format "
                              "(Proper Name <proper@e.mail> <commit@e.mail>). The mapped e-mail is the "
@@ -151,6 +158,16 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
                               "Give a file in Git's .mailmap format, e.g. 'Proper Name <proper@e.mail> <commit@e.mail>'.")
             sys.exit(1)
         print_info(f"Mailmap {args.mailmap}: {len(state.mailmap)} entries")
+
+    try:
+        state.bot_rules = load_bot_rules(args.bots)
+    except (OSError, ValueError) as error:
+        print_fatal_error(f"Cannot read --bots {args.bots}: {error}",
+                          "Give one e-mail or re:<regex> per line; lines starting with # are comments.")
+        sys.exit(1)
+    if args.bots is not None:
+        print_info(f"Bot list {args.bots}: {len(state.bot_rules)} entries")
+    state.exclude_bots = args.exclude_bots
 
     if args.coedit_window is not None:
         try:
@@ -252,6 +269,26 @@ def report_ignored_hotspot_files(ignored) -> None:
     console.print(table)
 
 
+def report_bots(state: ProcessingState) -> None:
+    """Print the accounts detected as bots and their commits (see scraplog/bots.py)."""
+    commits_by_bot = {}
+    for identity, commits in state.identity_commits.items():
+        reason = state.bot_rules.identity_reason(*identity)
+        if reason:
+            key = (identity[3], reason)
+            commits_by_bot[key] = commits_by_bot.get(key, 0) + commits
+    if not commits_by_bot:
+        return
+    action = "excluded" if state.exclude_bots else "kept; use --exclude-bots to leave them out"
+    table = Table(title=f"Bots detected ({len(commits_by_bot)}, {action})")
+    table.add_column("E-mail")
+    table.add_column("Commits", justify="right")
+    table.add_column("Reason")
+    for (email, reason), commits in sorted(commits_by_bot.items()):
+        table.add_row(email, str(commits), reason)
+    console.print(table)
+
+
 def main() -> None:
     start_time = time.time()
     atexit.register(print_exit_info, start_time)
@@ -262,6 +299,7 @@ def main() -> None:
     args = parse_arguments()
     setup_processing_state(state, args)
     process_changelog_file(state, args)
+    report_bots(state)
     if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:
         report_ignored_hotspot_files(apply_hotspot_filter(state))
     execute_data_processing_pipeline(state)

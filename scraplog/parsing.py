@@ -276,8 +276,16 @@ def process_commit_block(
             state.excluded_emails.add(original_email)
             return False
 
-        # For the identities report (scraplog/identities_report.py)
-        state.identity_commits[(original_name, original_email, dev_name.strip(), dev_email)] += 1
+        # For the identities report (scraplog/identities_report.py); bots are listed there
+        # whether or not they are excluded
+        identity = (original_name, original_email, dev_name.strip(), dev_email)
+        state.identity_commits[identity] += 1
+
+        # --exclude-bots: drop commits by bots (scraplog/bots.py) before any network is built,
+        # as -fe does. The original and the mapped identity are both checked.
+        if state.exclude_bots and state.bot_rules.identity_reason(*identity):
+            state.statistics.n_commits_excluded_as_bots += 1
+            return False
 
         # Extract files
         changed_files = extract_files_from_block(block[1:], state)

@@ -2,7 +2,7 @@
 
 Features planned next, in this order. Each one changes who the nodes are or how ties are counted, so each starts with its design questions, which are answered before any code is written. Each ships as an option with the current behaviour as the default, is recorded in the output metadata (`scraplog_parameters`), and is tested against a hand-computed network.
 
-The first two change who the nodes are and affect every analysis, which is why they come first.
+The first two change who the nodes are and affect every analysis, which is why they came first.
 
 ## 1. Identity merging — done
 
@@ -12,16 +12,13 @@ Implemented as `--mailmap FILE` (README, Q10; [scrapLog page](tools/scrapLog.md)
 - The mapped e-mail is the node and gives the affiliation.
 - `-fe` removes a commit if its original or its mapped e-mail is listed.
 
-## 2. Bot detection and exclusion
+## 2. Bot detection and exclusion — done
 
-**What.** Leave out accounts that are not people: `dependabot[bot]`, renovate, `*[bot]@users.noreply.github.com`, CI accounts.
-
-**Why.** Bots touch many files and become hubs, inflating degree and centrality.
-
-**Design questions.**
-- Detection: a known list shipped with the tool, patterns, a user file, or all three.
-- Exclude by default, or only with an option.
-- Write the excluded accounts and their commit counts to a file next to the output, so reviewers can check them.
+Implemented as `--exclude-bots` and `--bots FILE` (README, Q11; [scrapLog page](tools/scrapLog.md)). Decisions:
+- Built-in, documented rules (`[bot]`, known bot names, names ending in `bot`/`robot`, known automated accounts) plus an optional `--bots FILE` of e-mails and regular expressions.
+- Detected on every run, excluded only with `--exclude-bots`: default networks are unchanged.
+- Reported in a `bot` column of `<output>.identities.csv` (with commit counts; bots stay listed when excluded) and in a console table.
+- Shared import accounts such as `gardener@tensorflow.org` are treated as bots.
 
 ## 3. `Co-authored-by` trailers
 

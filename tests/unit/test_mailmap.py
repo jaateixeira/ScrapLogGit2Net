@@ -96,10 +96,10 @@ def test_without_mailmap_the_two_addresses_are_two_people(tmp_path):
         ["alice@home.org", "alice@work.com", "1"], ["alice@home.org", "bob@b.org", "1"],
         ["alice@work.com", "bob@b.org", "1"]]
     assert data_lines(tmp_path / "t.WeightedNetwork.identities.csv") == [
-        "original_name,original_email,name,email,commits,possible_duplicate",
-        "Alice,alice@home.org,Alice,alice@home.org,1,same_name",
-        "Alice,alice@work.com,Alice,alice@work.com,1,same_name",
-        "Bob,bob@b.org,Bob,bob@b.org,1,"]
+        "original_name,original_email,name,email,commits,possible_duplicate,bot",
+        "Alice,alice@home.org,Alice,alice@home.org,1,same_name,",
+        "Alice,alice@work.com,Alice,alice@work.com,1,same_name,",
+        "Bob,bob@b.org,Bob,bob@b.org,1,,"]
 
 
 def test_mailmap_merges_them_into_one_node(tmp_path):
@@ -112,8 +112,8 @@ def test_mailmap_merges_them_into_one_node(tmp_path):
     assert [row.split(",")[:3] for row in data_lines(tmp_path / "t.WeightedNetwork.edges.csv")[1:]] == [
         ["alice@work.com", "bob@b.org", "2"]]
     assert data_lines(tmp_path / "t.WeightedNetwork.identities.csv")[1:] == [
-        "Alice,alice@home.org,Alice,alice@work.com,1,", "Alice,alice@work.com,Alice,alice@work.com,1,",
-        "Bob,bob@b.org,Bob,bob@b.org,1,"]
+        "Alice,alice@home.org,Alice,alice@work.com,1,,", "Alice,alice@work.com,Alice,alice@work.com,1,,",
+        "Bob,bob@b.org,Bob,bob@b.org,1,,"]
     graphml = (tmp_path / "t.WeightedNetwork.graphML").read_text()
     assert "alice@home.org" not in graphml and '"mailmap": {"path": "mailmap"' in graphml.replace("&quot;", '"')
 

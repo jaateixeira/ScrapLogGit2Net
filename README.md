@@ -284,6 +284,9 @@ A file changed by very many developers (a build file, a changelog) links all of 
 ### Q10 · One person with several e-mails is merged only with a mailmap
 A developer is identified by e-mail, so one person who commits from several addresses is several nodes. `--mailmap FILE` merges them, using Git's `.mailmap` format and rules; the mapped e-mail is the node and gives the affiliation. Nothing is merged automatically: `<output>.identities.csv` lists every identity, what it was mapped to, and possible duplicates (the same name with different e-mails, or e-mails differing only in case) to check and add to the mailmap.
 
+### Q11 · Bots are detected always, excluded only on request
+Bots touch many files and become hubs. scrapLog flags them on every run, in the `bot` column of `<output>.identities.csv` and in a console table with their commits, and leaves them out only with `--exclude-bots`, so the default networks stay as before. An account is a bot if its name or e-mail contains `[bot]`, is a known bot account (dependabot, renovate, github-actions, …), ends in `bot` or `robot` after a separator, or is a known automated account; `--bots FILE` adds e-mails or regular expressions. GitHub `noreply` addresses are not bots by themselves: people commit with them. Shared import accounts are treated as bots: in TensorFlow, `gardener@tensorflow.org` imports Google's internal commits, so many people are behind it; it made 1,422 of the 4,431 commits of the first trimester of 2024. Leaving it out is a research choice to state in a paper.
+
 # How to use `scrapLog.py`
 You need basic skills in Git and basic skills on how to invoke Python scripts (test case scripts are implemented in bash). Knowing Python code will also help a lot. You do not need to be a programmer to use ScrapLogGit2Net, but if you are one, and find it useful, please contribute to the project.
 
@@ -497,7 +500,7 @@ Commits that only touch ignored files are skipped. If the filter file is missing
 ## Available features
 - **Networks of developers** who co-edited the same files, in three types: unweighted, weighted (weight = number of time-stamped co-edits of the pair) and temporal (each tie stamped with the commit date). See [Types of networks](#types-of-networks-scraplogpy-can-build).
 - **Networks of organizations.** Affiliations are inferred from email domains (`-a` merges domains into one organization), and `transform_nofi_2_nofo_graphml.py` turns a network of developers into a weighted network of organizations; the weight is the number of inter-organizational relationships, and intra-organizational ones are ignored.
-- **Filters.** Ignore developers by email, e.g. bots (`-fe`, applied to every network type); ignore files by path or wildcard pattern (`-ff`); keep or drop file extensions (`-ie`, `-xe`).
+- **Filters.** Ignore developers by email (`-fe`, applied to every network type); detect bots on every run and leave them out with `--exclude-bots` (Q11); ignore files by path or wildcard pattern (`-ff`); keep or drop file extensions (`-ie`, `-xe`).
 - **Export** to [GraphML](http://graphml.graphdrawing.org/), with affiliation attributes; temporal networks are exported as compressed GraphML.
 - **Visualization** of networks of developers and of organizations: nodes colored by organization and sized by centrality, in circular and spring layouts.
 - **Reports and comparisons.** Excel reports on networks of developers and of organizations, comparison of networks across periods, developers who only worked alone (`solo_contributors.py`), and resolution of GitHub `noreply` emails (`deanonymize_github_users.py`).
@@ -507,7 +510,7 @@ Commits that only touch ignored files are skipped. If the filter file is missing
 - **Tested.** Unit and acceptance tests run on GitHub for every push and pull request (see [Testing](#testing)).
 
 ## To implement (volunteers welcome)
-- **Planned next**, in order: bot detection, `Co-authored-by` trailers, relational-event export (REM/DyNAM), time-sliced snapshots and lines-of-code weights. Design questions for each are in [docs/roadmap.md](docs/roadmap.md).
+- **Planned next**, in order: `Co-authored-by` trailers, relational-event export (REM/DyNAM), time-sliced snapshots and lines-of-code weights. Design questions for each are in [docs/roadmap.md](docs/roadmap.md).
 - Other edge definitions, specified by three skipped unit tests: developer–file (bipartite) and file-dependency networks. They change research results, so open questions must be settled first; see [docs/planned-network-definitions.md](docs/planned-network-definitions.md).
 - Account for co-authorships made explicit with the 'Co-authored-by:' string on the trailer of the commit's message [see documentation on https://docs.github.com/en/pull-requests](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors). Opens the way for triangulation.
 - Account for commits on behalf of organizations using the 'on-behalf-of: @ORG NAME[AT]ORGANIZATION.COM' string on the trailer of the commit's message [see documentation on https://docs.github.com/en/pull-requests](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-on-behalf-of-an-organization).
@@ -559,7 +562,7 @@ Install the test dependencies first (`python -m pip install -e ".[test]"`), then
   ```
   They need two system tools that pip cannot install: `xmllint` (Debian/Ubuntu: `sudo apt install libxml2-utils`) and `unzip`. If one is missing, the scripts stop at the start with the install command. Each script exits with code 1 if any test case fails.
 
-As of November 2026 there are 389 unit tests in 39 files (386 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
+As of November 2026 there are 413 unit tests in 40 files (410 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
 
 Both the unit tests and the four acceptance scripts run on GitHub Actions for every push and every pull request into `main` (see the badges at the top). See [tests/test_guide.md](tests/test_guide.md) for how to write new tests.
 

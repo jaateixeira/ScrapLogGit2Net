@@ -107,6 +107,7 @@ class ProcessingStatistics:
     n_validation_errors: int = 0
     n_skipped_blocks: int = 0
     n_commits_excluded_by_email_filter: int = 0  # commits by -fe emails, dropped on purpose
+    n_commits_excluded_as_bots: int = 0  # commits by bots, dropped with --exclude-bots
 
     def increment_validation_errors(self) -> None:
         """Increment validation error count."""
@@ -237,6 +238,10 @@ class ProcessingState:
     ignored_hotspot_files: list = field(default_factory=list)
     # --mailmap: maps commit identities to people (scraplog/mailmap.py). None: no merging
     mailmap: Optional[Any] = None
+    # Bot rules (scraplog/bots.py): built-in plus --bots FILE. Detection is always on; commits
+    # by bots are dropped only with --exclude-bots
+    bot_rules: Optional[Any] = None
+    exclude_bots: bool = False
     # (original name, original e-mail, name, e-mail) -> commits, for <output>.identities.csv
     identity_commits: Counter = field(default_factory=Counter)
 
