@@ -81,6 +81,11 @@ def insert_graphml_metadata(graphml: str, metadata: Mapping[str, str]) -> str:
     """Add the metadata to GraphML text written by another library (e.g. networkx-temporal)."""
     start = graphml.index("<graph ")
     line_start = graphml.rfind("\n", 0, start) + 1
+    # The keys go before <graph>, at the start of its line to keep the indentation. networkx's
+    # lxml writer (used when lxml is installed) can put <graph> on the line of <graphml ...>
+    # when there are no other keys; then they go right before <graph>.
+    if graphml[line_start:start].strip():
+        line_start = start
     end = graphml.index(">", start) + 1
     return (graphml[:line_start] + graphml_metadata_keys(metadata) + graphml[line_start:end] + "\n"
             + graphml_metadata_data(metadata) + graphml[end:].lstrip("\n"))

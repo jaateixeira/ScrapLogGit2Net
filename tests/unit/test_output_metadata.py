@@ -138,6 +138,26 @@ def test_metadata_is_escaped(tmp_path):
         "o": "a&b.IN"}
 
 
+# What networkx writes with lxml installed (nx.write_graphml_lxml, networkx 3.7) for a graph
+# without attributes: <graph> is on the line of <graphml ...>.
+LXML_GRAPHML_WITHOUT_KEYS = (
+    "<?xml version='1.0' encoding='utf-8'?>\n"
+    '<graphml xmlns="http://graphml.graphdrawing.org/xmlns" '
+    'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+    'xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns '
+    'http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd"><graph edgedefault="undirected"><node id="a"/>\n'
+    '<node id="b"/>\n<edge source="a" target="b"/>\n</graph></graphml>\n')
+
+
+def test_metadata_in_graphml_written_by_the_lxml_writer(tmp_path):
+    meta = run_metadata("tool", {"o": "x"}, {})
+    (tmp_path / "with_meta.graphml").write_text(insert_graphml_metadata(LXML_GRAPHML_WITHOUT_KEYS, meta))
+
+    graph = nx.read_graphml(tmp_path / "with_meta.graphml")   # was: junk after document element
+    assert graph.graph["scraplog_tool"] == "tool"
+    assert sorted(graph.edges) == [("a", "b")]
+
+
 @pytest.mark.parametrize("network_type, output", [
     ("inter_individual_graph_unweighted", "t.NetworkFile.graphML"),
     ("inter_individual_graph_weighted", "t.WeightedNetwork.graphML"),
