@@ -108,6 +108,9 @@ class ProcessingStatistics:
     n_skipped_blocks: int = 0
     n_commits_excluded_by_email_filter: int = 0  # commits by -fe emails, dropped on purpose
     n_commits_excluded_as_bots: int = 0  # commits by bots, dropped with --exclude-bots
+    n_co_author_lines: int = 0  # valid Co-authored-by trailers read (with or without --co-authors)
+    n_co_author_credits: int = 0  # co-authors credited with a commit (--co-authors)
+    n_malformed_co_author_lines: int = 0  # Co-authored-by lines without '<e-mail>', ignored
 
     def increment_validation_errors(self) -> None:
         """Increment validation error count."""
@@ -246,6 +249,10 @@ class ProcessingState:
     # renames and deletions of each commit (by commit index, from every commit, also those
     # left out), the commit index of each parsed entry, and the times of the first and last commit
     follow_renames: bool = False
+    # --co-authors (scraplog/coauthors.py): credit Co-authored-by trailers. co_author_commits
+    # counts each co-author identity's commits, as identity_commits does for authors
+    credit_co_authors: bool = False
+    co_author_commits: Counter = field(default_factory=Counter)
     renames: list = field(default_factory=list)
     path_events_by_commit: dict = field(default_factory=dict)
     entry_commit_indexes: List[int] = field(default_factory=list)

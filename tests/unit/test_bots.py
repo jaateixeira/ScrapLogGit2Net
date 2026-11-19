@@ -113,9 +113,9 @@ def test_by_default_bots_are_kept_and_reported(tmp_path):
     assert pairs(base) == [[BOT_EMAIL, "alice@a.org", "1"], [BOT_EMAIL, "bob@b.org", "1"],
                            ["alice@a.org", "bob@b.org", "1"]]
     assert data_lines(Path(f"{base}.identities.csv")) == [
-        "original_name,original_email,name,email,commits,possible_duplicate,bot",
-        f"dependabot[bot],{BOT_EMAIL},dependabot[bot],{BOT_EMAIL},1,,[bot]",
-        "Alice,alice@a.org,Alice,alice@a.org,1,,", "Bob,bob@b.org,Bob,bob@b.org,1,,"]
+        "original_name,original_email,name,email,commits,co_authored,possible_duplicate,bot",
+        f"dependabot[bot],{BOT_EMAIL},dependabot[bot],{BOT_EMAIL},1,0,,[bot]",
+        "Alice,alice@a.org,Alice,alice@a.org,1,0,,", "Bob,bob@b.org,Bob,bob@b.org,1,0,,"]
     assert "Bots detected (1, kept; use --exclude-bots" in result.stdout
 
 
@@ -128,7 +128,7 @@ def test_exclude_bots_drops_their_commits(tmp_path, network, suffix):
     # Bob follows Alice once the bot's commit is gone
     assert pairs(base) == [["alice@a.org", "bob@b.org", "1"]]
     # still listed, so reviewers can check what was left out
-    assert f"{BOT_EMAIL},1,,[bot]" in data_lines(Path(f"{base}.identities.csv"))[1]
+    assert f"{BOT_EMAIL},1,0,,[bot]" in data_lines(Path(f"{base}.identities.csv"))[1]
     assert "Commits excluded as bots (--exclude-bots): 1" in result.stdout
     graphml = Path(f"{base}.graphML" if suffix != "temporal" else f"{base}.edges.csv").read_text()
     assert '"exclude_bots": true' in graphml.replace("&quot;", '"')
@@ -143,7 +143,7 @@ def test_bots_file_with_exclude_bots(tmp_path):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert pairs(base) == [["alice@a.org", "carol@c.org", "1"]]   # Bob and dependabot are left out
-    assert "Bob,bob@b.org,Bob,bob@b.org,1,,file line 2" in data_lines(Path(f"{base}.identities.csv"))
+    assert "Bob,bob@b.org,Bob,bob@b.org,1,0,,file line 2" in data_lines(Path(f"{base}.identities.csv"))
     assert '"bots": {"path": "bots"' in Path(f"{base}.graphML").read_text().replace("&quot;", '"')
 
 

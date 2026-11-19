@@ -96,6 +96,10 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument('--ignore-files-with-more-than-developers', metavar='N', type=int, default=None,
                         help='ignore files changed by more than N developers, before building the '
                              'networks. Listed in <output>.ignored-files.csv')
+    parser.add_argument('--co-authors', action='store_true',
+                        help="credit the co-authors of Co-authored-by trailers with every file of the commit, "
+                             "like its author. Needs a log made with "
+                             "--pretty=format:\"==%%an;%%ae;%%ad==%%n%%(trailers:key=Co-authored-by,unfold)\"")
     parser.add_argument('--follow-renames', action='store_true',
                         help='treat a file renamed or moved without changes (R100) as the same file under its '
                              'latest path. Needs a log made with --name-status -M. Renames are listed in '
@@ -174,6 +178,7 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
         print_info(f"Bot list {args.bots}: {len(state.bot_rules)} entries")
     state.exclude_bots = args.exclude_bots
     state.follow_renames = args.follow_renames
+    state.credit_co_authors = args.co_authors
 
     if args.coedit_window is not None:
         try:
@@ -275,6 +280,19 @@ def report_ignored_hotspot_files(ignored) -> None:
     console.print(table)
 
 
+def report_co_authors(state: ProcessingState) -> None:
+    """Say how many co-authors --co-authors credited (see scraplog/coauthors.py)."""
+    if not state.statistics.n_co_author_lines:
+        print_warning("--co-authors: the log has no Co-authored-by trailers. Make it with: git log "
+                      '--pretty=format:"==%an;%ae;%ad==%n%(trailers:key=Co-authored-by,unfold)" --name-only > <name>.IN')
+    else:
+        print_info(f"--co-authors: {state.statistics.n_co_author_lines} Co-authored-by trailers, "
+                   f"{state.statistics.n_co_author_credits} co-authors credited")
+    if state.statistics.n_malformed_co_author_lines:
+        print_warning(f"{state.statistics.n_malformed_co_author_lines} Co-authored-by lines without "
+                      "'Name <e-mail>' were ignored (-v shows them)")
+
+
 def report_followed_renames(state: ProcessingState, n_followed: int) -> None:
     """Say how many renames --follow-renames followed (see scraplog/renames.py)."""
     if not state.renames:
@@ -288,7 +306,7 @@ def report_followed_renames(state: ProcessingState, n_followed: int) -> None:
 def report_bots(state: ProcessingState) -> None:
     """Print the accounts detected as bots and their commits (see scraplog/bots.py)."""
     commits_by_bot = {}
-    for identity, commits in state.identity_commits.items():
+    for identity, commits in (state.identity_commits + state.co_author_commits).items():
         reason = state.bot_rules.identity_reason(*identity)
         if reason:
             key = (identity[3], reason)
@@ -316,6 +334,8 @@ def main() -> None:
     setup_processing_state(state, args)
     process_changelog_file(state, args)
     report_bots(state)
+    if state.credit_co_authors:
+        report_co_authors(state)
     if state.follow_renames:
         report_followed_renames(state, apply_rename_following(state))
     if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:

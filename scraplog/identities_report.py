@@ -7,7 +7,9 @@ with --exclude-bots), sorted by e-mail:
     original_name, original_email   as written in the log
     name, email                     after --mailmap (the same without a mapping);
                                     email is the developer's node
-    commits                         number of commits with this original identity
+    commits                         number of commits with this original identity as author
+    co_authored                     number of commits with it in a Co-authored-by trailer
+                                    (counted with --co-authors only, else 0)
     possible_duplicate              why this person may be the same as another, for the
                                     researcher to check and add to the mailmap:
                                     'same_name' (the same name, ignoring case and spaces,
@@ -26,7 +28,7 @@ from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple, Uni
 # (original name, original e-mail, name, e-mail) -> number of commits
 Identity = Tuple[str, str, str, str]
 
-COLUMNS = ("original_name", "original_email", "name", "email", "commits", "possible_duplicate", "bot")
+COLUMNS = ("original_name", "original_email", "name", "email", "commits", "co_authored", "possible_duplicate", "bot")
 
 # (original name, original e-mail, name, e-mail) -> why it is a bot, or None
 BotReason = Callable[[str, str, str, str], Optional[str]]
@@ -58,21 +60,26 @@ def possible_duplicates(identities: Iterable[Identity]) -> Dict[str, str]:
     return {email: "+".join(dict.fromkeys(why)) for email, why in reasons.items()}
 
 
-def identity_rows(identity_commits: Mapping[Identity, int], bot_reason: Optional[BotReason] = None) -> List[tuple]:
-    duplicates = possible_duplicates(identity_commits)
-    rows = [(on.strip(), oe, n.strip(), e, count, duplicates.get(e, ""),
+def identity_rows(identity_commits: Mapping[Identity, int], bot_reason: Optional[BotReason] = None,
+                  co_author_commits: Optional[Mapping[Identity, int]] = None) -> List[tuple]:
+    co_author_commits = co_author_commits or {}
+    identities = list(dict.fromkeys([*identity_commits, *co_author_commits]))
+    duplicates = possible_duplicates(identities)
+    rows = [(on.strip(), oe, n.strip(), e, identity_commits.get((on, oe, n, e), 0),
+             co_author_commits.get((on, oe, n, e), 0), duplicates.get(e, ""),
              (bot_reason(on, oe, n, e) or "") if bot_reason else "")
-            for (on, oe, n, e), count in identity_commits.items()]
+            for (on, oe, n, e) in identities]
     return sorted(rows, key=lambda row: (row[3], row[1], row[2], row[0]))
 
 
 def write_identities_csv(path: Union[str, Path], identity_commits: Mapping[Identity, int],
                          metadata: Optional[Mapping[str, str]] = None,
-                         bot_reason: Optional[BotReason] = None) -> None:
+                         bot_reason: Optional[BotReason] = None,
+                         co_author_commits: Optional[Mapping[Identity, int]] = None) -> None:
     """The report, after '# name: value' lines for the metadata, as in the edge list."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         for name, value in (metadata or {}).items():
             f.write(f"# {name}: {value}\n")
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(COLUMNS)
-        writer.writerows(identity_rows(identity_commits, bot_reason))
+        writer.writerows(identity_rows(identity_commits, bot_reason, co_author_commits))

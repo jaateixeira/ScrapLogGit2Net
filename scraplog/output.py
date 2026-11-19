@@ -183,7 +183,8 @@ def export_results(state: ProcessingState, args: argparse.Namespace) -> None:
 
         identities_filename = csv_filename.with_name(csv_filename.name[:-len(".edges.csv")] + ".identities.csv")
         write_identities_csv(identities_filename, state.identity_commits, metadata,
-                             bot_reason=state.bot_rules.identity_reason if state.bot_rules is not None else None)
+                             bot_reason=state.bot_rules.identity_reason if state.bot_rules is not None else None,
+                             co_author_commits=state.co_author_commits)
         console.print(f"✓ Identities (merges and possible duplicates) listed in: {identities_filename}")
 
         if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:

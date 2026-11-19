@@ -17,6 +17,7 @@ from scraplog.utils.unified_console import console, inspect, print_info, print_w
 from scraplog.utils.unified_logger import logger
 from scraplog.identity import extract_affiliation_from_email
 from scraplog.renames import Rename, parse_file_line, path_events
+from scraplog.coauthors import split_co_author_lines
 from scraplog.pipeline import save_processed_data
 
 def parse_time_name_email_affiliation(
@@ -182,6 +183,40 @@ def extract_files_from_block(
     return files
 
 
+def resolve_person(state: ProcessingState, name: str, email: str, affiliation: str,
+                   co_author: bool = False) -> Tuple[Optional[DeveloperInfo], Optional[str]]:
+    """(e-mail, affiliation) of a person credited with a commit, after --mailmap, or None and
+    why ('fe' or 'bot') if -fe or --exclude-bots leaves them out. Counts them for the
+    identities report."""
+    original_name, original_email = name.strip(), email
+
+    # --mailmap: the person's proper name and e-mail (see scraplog/mailmap.py). The
+    # mapped e-mail is the node and gives the affiliation.
+    if state.mailmap is not None:
+        name, email = state.mailmap.map(original_name, original_email)
+        if email != original_email:
+            affiliation = extract_affiliation_from_email(email, state)
+
+    # -fe: leave out filtered e-mails before any network is built, so filtered developers
+    # are absent from every network type. With --mailmap, the original and the mapped
+    # e-mail are both checked.
+    if state.email_filtering_mode and (email in state.emails_to_filter
+                                       or original_email in state.emails_to_filter):
+        state.excluded_emails.add(original_email)
+        return None, "fe"
+
+    # For the identities report (scraplog/identities_report.py); bots are listed there
+    # whether or not they are excluded
+    identity = (original_name, original_email, name.strip(), email)
+    (state.co_author_commits if co_author else state.identity_commits)[identity] += 1
+
+    # --exclude-bots: leave out bots (scraplog/bots.py) before any network is built, as -fe
+    # does. The original and the mapped identity are both checked.
+    if state.exclude_bots and state.bot_rules.identity_reason(*identity):
+        return None, "bot"
+    return (email, affiliation), None
+
+
 def process_commit_block(
         block: List[str],
         state: ProcessingState,
@@ -260,11 +295,19 @@ def process_commit_block(
             return False
 
         commit_time, dev_name, dev_email, dev_affiliation = time_dev_info
-        original_name, original_email = dev_name.strip(), dev_email
+
+        # Co-authored-by trailers (scraplog/coauthors.py): never file names; credited only
+        # with --co-authors
+        co_authors, file_block, malformed = split_co_author_lines(block[1:])
+        state.statistics.n_co_author_lines += len(co_authors)
+        if malformed:
+            state.statistics.n_malformed_co_author_lines += len(malformed)
+            if state.verbose_mode or state.very_verbose_mode:
+                print_warning(f"Malformed Co-authored-by trailer(s) in {first_line.strip()}: {malformed}")
 
         # Renames and deletions (--name-status logs), from every commit, also those left out
         # below, so that --follow-renames does not lose a rename (scraplog/renames.py)
-        file_lines = [parse_file_line(line) for line in block[1:] if line.strip()]
+        file_lines = [parse_file_line(line) for line in file_block if line.strip()]
         state.renames.extend(Rename(commit_index, commit_time, fl.old_path, fl.path, fl.similarity)
                              for fl in file_lines if fl.status == "R")
         events = path_events(file_lines)
@@ -272,62 +315,53 @@ def process_commit_block(
             state.path_events_by_commit[commit_index] = events
         state.first_and_last_commit_time = [(state.first_and_last_commit_time or [commit_time])[0], commit_time]
 
-        # --mailmap: the person's proper name and e-mail (see scraplog/mailmap.py). The
-        # mapped e-mail is the node and gives the affiliation.
-        if state.mailmap is not None:
-            dev_name, dev_email = state.mailmap.map(original_name, original_email)
-            if dev_email != original_email:
-                dev_affiliation = extract_affiliation_from_email(dev_email, state)
-
-        # -fe: drop commits by filtered emails before any network is built, so
-        # filtered developers are absent from every network type. With --mailmap, the
-        # original and the mapped e-mail are both checked.
-        if state.email_filtering_mode and (dev_email in state.emails_to_filter
-                                           or original_email in state.emails_to_filter):
-            state.statistics.n_commits_excluded_by_email_filter += 1
-            state.excluded_emails.add(original_email)
-            return False
-
-        # For the identities report (scraplog/identities_report.py); bots are listed there
-        # whether or not they are excluded
-        identity = (original_name, original_email, dev_name.strip(), dev_email)
-        state.identity_commits[identity] += 1
-
-        # --exclude-bots: drop commits by bots (scraplog/bots.py) before any network is built,
-        # as -fe does. The original and the mapped identity are both checked.
-        if state.exclude_bots and state.bot_rules.identity_reason(*identity):
-            state.statistics.n_commits_excluded_as_bots += 1
+        # The people credited with the commit: the author, and with --co-authors the
+        # co-authors, each mapped, filtered and bot-checked on their own
+        author, exclusion = resolve_person(state, dev_name, dev_email, dev_affiliation)
+        people: List[DeveloperInfo] = [author] if author else []
+        if state.credit_co_authors:
+            for co_author in co_authors:
+                person, _ = resolve_person(state, co_author.name, co_author.email,
+                                           extract_affiliation_from_email(co_author.email, state),
+                                           co_author=True)
+                if person and person[0] not in [email for email, _ in people]:
+                    people.append(person)
+                    state.statistics.n_co_author_credits += 1
+        if not people:
+            if exclusion == "fe":
+                state.statistics.n_commits_excluded_by_email_filter += 1
+            elif exclusion == "bot":
+                state.statistics.n_commits_excluded_as_bots += 1
             return False
 
         # Extract files
-        changed_files = extract_files_from_block(block[1:], state)
+        changed_files = extract_files_from_block(file_block, state)
 
         if not changed_files:
             if state.verbose_mode or state.very_verbose_mode:
                 print_warning(f"No files in commit block for {first_line}")
             state.statistics.increment_skipped_blocks()
             return False
-        # Store the data
 
-        dev_info: DeveloperInfo = (dev_email, dev_affiliation)
-        new_change_log_entry: ChangeLogEntry = (dev_info, changed_files, commit_time)
+        # Store the data: one entry per person, the author first
+        for dev_info in people:
+            new_change_log_entry: ChangeLogEntry = (dev_info, changed_files, commit_time)
 
-        if extra_debug or state.very_verbose_mode:
-            print_info(f"Appending parsed_change_log_entries with {new_change_log_entry=}")
+            if extra_debug or state.very_verbose_mode:
+                print_info(f"Appending parsed_change_log_entries with {new_change_log_entry=}")
 
-        "appending parsed_change_log_entries with the processed commit block"
-        state.parsed_change_log_entries.append(new_change_log_entry)
-        state.entry_commit_indexes.append(commit_index)
+            state.parsed_change_log_entries.append(new_change_log_entry)
+            state.entry_commit_indexes.append(commit_index)
 
-        # NEW: Build file history for temporal analysis
-        for filename in changed_files:
-            state.file_history[filename].append(
-                TimeStampedFileContribution(
-                    email=dev_email,
-                    timestamp=commit_time,
-                    commit_index=commit_index
+            # Build file history for temporal analysis
+            for filename in changed_files:
+                state.file_history[filename].append(
+                    TimeStampedFileContribution(
+                        email=dev_info[0],
+                        timestamp=commit_time,
+                        commit_index=commit_index
+                    )
                 )
-            )
 
         return True
 
