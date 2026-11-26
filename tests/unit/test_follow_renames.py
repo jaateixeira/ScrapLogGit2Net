@@ -183,3 +183,12 @@ def test_follow_renames_on_a_name_only_log_warns_and_changes_nothing(repo, tmp_p
     pairs, stdout = run(tmp_path, repo("--name-only"), "--follow-renames")
     assert pairs == WITHOUT_FOLLOWING
     assert "the log has no renames" in stdout
+
+
+
+def test_a_path_used_again_after_a_deletion_is_the_same_file():
+    # oldest first: a edited, a deleted, a new file a: named by its latest path, a, as
+    # without --follow-renames (decided 2026-11-19)
+    events = {1: path_events([parse_file_line("D\ta")])}
+    result = follow_renames(entries(["a"], ["a"], ["a"]), [0, 1, 2], events, 3, oldest_first=True)
+    assert names(result) == [["a"], ["a"], ["a"]]

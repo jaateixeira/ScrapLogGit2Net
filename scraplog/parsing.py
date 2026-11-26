@@ -16,7 +16,8 @@ import traceback  # the standard module (unified_console.traceback is rich.trace
 from scraplog.utils.unified_console import console, inspect, print_info, print_warning, print_error, print_success, print_fatal_error
 from scraplog.utils.unified_logger import logger
 from scraplog.identity import extract_affiliation_from_email
-from scraplog.renames import Rename, parse_file_line, path_events
+from scraplog.renames import Rename, apply_summary, parse_file_line, path_events, split_summary_lines
+from scraplog.weights import file_weight_in_lines
 from scraplog.coauthors import split_co_author_lines
 from scraplog.pipeline import save_processed_data
 
@@ -307,7 +308,10 @@ def process_commit_block(
 
         # Renames and deletions (--name-status logs), from every commit, also those left out
         # below, so that --follow-renames does not lose a rename (scraplog/renames.py)
-        file_lines = [parse_file_line(line) for line in file_block if line.strip()]
+        # --summary lines of a --numstat log: never file names; they complete the renames
+        file_block, summary = split_summary_lines(file_block)
+        file_lines = apply_summary([parse_file_line(line) for line in file_block if line.strip()], summary)
+        state.statistics.n_numstat_lines += sum(1 for fl in file_lines if fl.numstat)
         state.renames.extend(Rename(commit_index, commit_time, fl.old_path, fl.path, fl.similarity)
                              for fl in file_lines if fl.status == "R")
         events = path_events(file_lines)
@@ -352,6 +356,8 @@ def process_commit_block(
 
             state.parsed_change_log_entries.append(new_change_log_entry)
             state.entry_commit_indexes.append(commit_index)
+            if state.weight_by == "lines":
+                state.entry_file_lines.append({fl.path: file_weight_in_lines(fl.lines) for fl in file_lines})
 
             # Build file history for temporal analysis
             for filename in changed_files:

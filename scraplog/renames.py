@@ -19,7 +19,23 @@ co-edit it. Renames with any change to the content (R099 and below) and copies a
 not followed: the new path is a new file. The file is known by its latest path. Renames
 and deletions are taken from every commit, including commits left out by -fe or
 --exclude-bots, so a chain of renames is not broken by who made it. A path that is
-used again after the file at it was deleted or moved away is a new file.
+moved away by a followed rename and then used again is a new file. A file is named by its
+latest path, so a path that was deleted (or left by a rename that is not followed) and used
+again is the same file as before, as without --follow-renames.
+
+A --numstat log (needed by --weight-by lines) also works; make it with --summary -M:
+
+    git log --pretty=format:"==%an;%ae;%ad==" --numstat --summary -M > <name>.IN
+
+--numstat writes 'added<TAB>deleted<TAB>path' ('-' for a binary file), and for a rename or
+copy 'old => new' or 'dir/{old => new}/file', without a similarity. --summary adds, after
+the file lines, ' rename old => new (100%)', ' copy ...', ' delete mode 100644 path' and
+other lines: they give each rename and copy git's similarity and mark deletions, so such a
+log follows renames exactly as a --name-status log does. Summary lines are never file names.
+Without --summary, a rename of a text file with 0 lines added and 0 deleted (same content)
+is taken as a pure rename (similarity 100) and followed; other renames, binary ones included,
+are not (their similarity is left empty); copies are taken as renames; and deletions are
+not known.
 
 The log is read oldest commit first: in git log's default order (newest first),
 or in the order given if the first commit is older than the last (git log --reverse).
@@ -33,6 +49,13 @@ from typing import Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence
 from scraplog.networks.timestamps import git_timestamp_to_unix
 
 _STATUS_LINE = re.compile(r"^(?:([ADMTUXB])\t([^\t]+)|([RC])(\d{1,3})\t([^\t]+)\t([^\t]+))$")
+_NUMSTAT_LINE = re.compile(r"^(\d+|-)\t(\d+|-)\t([^\t]+)$")
+_NUMSTAT_BRACES = re.compile(r"^(.*)\{(.*) => (.*)\}(.*)$")
+# --summary lines (a --numstat log): renames and copies with their similarity, deletions,
+# and lines of no use here (create mode, mode change, rewrite)
+_SUMMARY_COPY_OR_RENAME = re.compile(r"^ (rename|copy) (.+) \((\d{1,3})%\)$")
+_SUMMARY_DELETE = re.compile(r"^ delete mode \d{6} (.+)$")
+_SUMMARY_OTHER = re.compile(r"^ (create mode \d{6} .+|mode change \d{6} => \d{6} .+|rewrite .+ \(\d{1,3}%\))$")
 
 # Similarity of a rename that changed nothing but the path
 PURE_RENAME = 100
@@ -42,12 +65,38 @@ class FileLine(NamedTuple):
     status: str               # 'M', 'A', 'D', 'R', 'C', ... or '' for a --name-only line
     path: str                 # the path after the commit
     old_path: Optional[str]   # for R and C: the path before
-    similarity: Optional[int]  # for R and C
+    similarity: Optional[int]  # for R and C (numstat renames: 100 or None)
+    lines: Optional[int] = None  # --numstat: lines added + deleted; None for a binary file
+    numstat: bool = False        # True for a --numstat line
+
+
+def _numstat_paths(text: str) -> Tuple[Optional[str], str]:
+    """(old path or None, new path) of a numstat path: 'a', 'a => b' or 'd/{a => b}/f'."""
+    braces = _NUMSTAT_BRACES.match(text)
+    if braces:
+        prefix, old, new, suffix = braces.groups()
+        # an empty side gives 'd//f' (or '/f' at the start): git paths have neither
+        def join(middle: str) -> str:
+            return (prefix + middle + suffix).replace("//", "/").lstrip("/")
+        return join(old), join(new)
+    if " => " in text:
+        old, new = text.split(" => ", 1)
+        return old, new
+    return None, text
 
 
 def parse_file_line(line: str) -> FileLine:
-    """A file line of the log: --name-status (with its status) or --name-only (just a path)."""
+    """A file line of the log: --name-status (with its status), --numstat (with its lines)
+    or --name-only (just a path)."""
     line = line.rstrip("\n")
+    numstat = _NUMSTAT_LINE.match(line)
+    if numstat:
+        added, deleted, text = numstat.groups()
+        lines = None if "-" in (added, deleted) else int(added) + int(deleted)
+        old_path, path = _numstat_paths(text)
+        if old_path is None:
+            return FileLine("", path, None, None, lines, True)
+        return FileLine("R", path, old_path, PURE_RENAME if lines == 0 else None, lines, True)
     match = _STATUS_LINE.match(line)
     if match is None:
         return FileLine("", line, None, None)
@@ -56,12 +105,50 @@ def parse_file_line(line: str) -> FileLine:
     return FileLine(match.group(3), match.group(6), match.group(5), int(match.group(4)))
 
 
+def split_summary_lines(lines: Sequence[str]) -> Tuple[List[str], List[str]]:
+    """(the other lines, the --summary lines) of a commit block's file lines."""
+    others, summary = [], []
+    for line in lines:
+        text = line.rstrip("\n")
+        if (_SUMMARY_COPY_OR_RENAME.match(text) or _SUMMARY_DELETE.match(text)
+                or _SUMMARY_OTHER.match(text)):
+            summary.append(text)
+        else:
+            others.append(line)
+    return others, summary
+
+
+def apply_summary(file_lines: Sequence[FileLine], summary: Sequence[str]) -> List[FileLine]:
+    """The numstat file lines of a commit with what its --summary lines tell: git's similarity
+    for each rename, copies marked 'C', and deleted files marked 'D'."""
+    similarity: Dict[Tuple[str, str], Tuple[str, int]] = {}
+    deleted = set()
+    for text in summary:
+        match = _SUMMARY_COPY_OR_RENAME.match(text)
+        if match:
+            old_path, path = _numstat_paths(match.group(2))
+            similarity[(old_path, path)] = ("C" if match.group(1) == "copy" else "R", int(match.group(3)))
+            continue
+        match = _SUMMARY_DELETE.match(text)
+        if match:
+            deleted.add(match.group(1))
+    result = []
+    for line in file_lines:
+        if line.numstat and line.status == "R" and (line.old_path, line.path) in similarity:
+            status, percent = similarity[(line.old_path, line.path)]
+            line = line._replace(status=status, similarity=percent)
+        elif line.numstat and line.status == "" and line.path in deleted:
+            line = line._replace(status="D")
+        result.append(line)
+    return result
+
+
 class Rename(NamedTuple):
     commit_index: int
     commit_time: str
     old_path: str
     new_path: str
-    similarity: int
+    similarity: Optional[int]   # None for a numstat rename with changed lines or a binary file
 
     @property
     def followed(self) -> bool:
@@ -91,6 +178,18 @@ def follow_renames(entries: Sequence[tuple], entry_commit_indexes: Sequence[int]
     file it belongs to, following pure renames. entry_commit_indexes gives each entry's
     commit; events_by_commit the renames and deletions of every commit (also those
     without an entry)."""
+    result = []
+    for (developer, _, timestamp), paths in zip(entries, latest_paths(
+            entries, entry_commit_indexes, events_by_commit, n_commits, oldest_first)):
+        result.append((developer, list(dict.fromkeys(paths)), timestamp))
+    return result
+
+
+def latest_paths(entries: Sequence[tuple], entry_commit_indexes: Sequence[int],
+                 events_by_commit: Mapping[int, List[PathEvent]], n_commits: int,
+                 oldest_first: bool) -> List[List[str]]:
+    """For each entry, the latest path of each of its files, in the order of its files
+    (see follow_renames)."""
     files_by_commit: Dict[int, List[str]] = {i: files for i, (_, files, _) in zip(entry_commit_indexes, entries)}
     order = range(n_commits) if oldest_first else range(n_commits - 1, -1, -1)
 
@@ -120,11 +219,7 @@ def follow_renames(entries: Sequence[tuple], entry_commit_indexes: Sequence[int]
             if kind == "D":
                 current.pop(old, None)
 
-    result = []
-    for commit, (developer, files, timestamp) in zip(entry_commit_indexes, entries):
-        names = list(dict.fromkeys(latest[file_id] for file_id in occurrences[commit]))
-        result.append((developer, names, timestamp))
-    return result
+    return [[latest[file_id] for file_id in occurrences[commit]] for commit in entry_commit_indexes]
 
 
 def is_oldest_first(times: Sequence) -> bool:
@@ -161,7 +256,19 @@ def log_is_oldest_first(first_and_last_commit_time: Sequence[str]) -> bool:
 def apply_rename_following(state) -> int:
     """--follow-renames: rename the files of state.parsed_change_log_entries to the latest
     path of the file they belong to. Returns the number of pure renames followed."""
-    state.parsed_change_log_entries = follow_renames(
-        state.parsed_change_log_entries, state.entry_commit_indexes, state.path_events_by_commit,
-        state.statistics.n_blocks, log_is_oldest_first(state.first_and_last_commit_time))
+    entries = state.parsed_change_log_entries
+    paths = latest_paths(entries, state.entry_commit_indexes, state.path_events_by_commit,
+                         state.statistics.n_blocks, log_is_oldest_first(state.first_and_last_commit_time))
+    state.parsed_change_log_entries = [(developer, list(dict.fromkeys(new)), timestamp)
+                                       for (developer, _, timestamp), new in zip(entries, paths)]
+    if state.entry_file_lines:
+        # --weight-by lines: the lines of a file go with it to its latest path (summed if two
+        # paths of one commit are one file)
+        renamed_lines = []
+        for (_, files, _), new, lines in zip(entries, paths, state.entry_file_lines):
+            by_path: Dict[str, int] = {}
+            for old_path, new_path in zip(files, new):
+                by_path[new_path] = by_path.get(new_path, 0) + lines[old_path]
+            renamed_lines.append(by_path)
+        state.entry_file_lines = renamed_lines
     return sum(1 for r in state.renames if r.followed)

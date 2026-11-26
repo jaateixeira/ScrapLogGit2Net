@@ -396,7 +396,8 @@ def temporal_graphml_text(temporal_network: nx.MultiGraph, metadata: Optional[Di
     """GraphML for a temporal network of individuals, laid out like create_graphml_file's output.
 
     Numeric node IDs (0, 1, ... in e-mail order) with e-mail, color and affiliation attributes,
-    and one edge per time-stamped co-edit with a 'time' attribute (ISO 8601, as in the log).
+    and one edge per time-stamped co-edit with a 'time' attribute (ISO 8601, as in the log)
+    and, if the co-edits have one (--weight-by file-commits or lines), a 'weight' attribute.
     Edge IDs are e0, e1, ... in (source, target, time) order, time by instant. E-mails are not
     used as IDs because GraphML IDs cannot contain '@', and every edge has its own ID.
     temporal_network: a plain networkx MultiGraph (see temporal_as_multigraph) whose nodes have
@@ -404,11 +405,14 @@ def temporal_graphml_text(temporal_network: nx.MultiGraph, metadata: Optional[Di
     """
     node_id = {email: i for i, email in enumerate(sorted(temporal_network.nodes()))}
 
+    weighted = any("weight" in data for _, _, data in temporal_network.edges(data=True))
     parts = [export_graphml_format.graphml_header,
              export_graphml_format.setNodeAntributeKey(0, "e-mail", "string"),
              export_graphml_format.setNodeAntributeKey(1, "color", "string"),
              export_graphml_format.setNodeAntributeKey(2, "affiliation", "string"),
              export_graphml_format.setEdgeAttributeKey(3, "time", "string")]
+    if weighted:
+        parts.append(export_graphml_format.setEdgeAttributeKey(4, "weight", "long"))
     if metadata:
         parts.append(graphml_metadata_keys(metadata))
     parts.append(export_graphml_format.graph_opener)
@@ -420,13 +424,14 @@ def temporal_graphml_text(temporal_network: nx.MultiGraph, metadata: Optional[Di
         parts.append(export_graphml_format.addNode(i, [(0, email), (1, "turquoise"), (2, affiliation)]))
 
     def edge_order(edge):
-        source, target, time = edge
-        return source, target, datetime.fromisoformat(time), time
+        source, target, time, weight = edge
+        return source, target, datetime.fromisoformat(time), time, weight
 
-    edges = sorted(((min(node_id[u], node_id[v]), max(node_id[u], node_id[v]), str(time))
-                    for u, v, time in temporal_network.edges(data='time')), key=edge_order)
-    for n, (source, target, time) in enumerate(edges):
-        parts.append(export_graphml_format.addEdgeWithAttributes("e" + str(n), source, target, [(3, time)]))
+    edges = sorted(((min(node_id[u], node_id[v]), max(node_id[u], node_id[v]), str(data['time']),
+                     data.get('weight', 1)) for u, v, data in temporal_network.edges(data=True)), key=edge_order)
+    for n, (source, target, time, weight) in enumerate(edges):
+        attributes = [(3, time), (4, weight)] if weighted else [(3, time)]
+        parts.append(export_graphml_format.addEdgeWithAttributes("e" + str(n), source, target, attributes))
 
     parts.append(export_graphml_format.graph_closer)
     parts.append(export_graphml_format.graphml_closer)

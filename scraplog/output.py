@@ -177,7 +177,9 @@ def export_results(state: ProcessingState, args: argparse.Namespace) -> None:
         # The same pairs, with the number of co-edits and the first and last co-edit (see scraplog.export.edge_list)
         temporal = state.container_of_extracted_networks.coauthorship_temporal_network_with_time_attributes
         csv_filename = edge_list_path(graphml_filename)
-        write_edge_list_csv(csv_filename, edge_list_rows(temporal.temporal_edges(data="time"), exported_network),
+        write_edge_list_csv(csv_filename, edge_list_rows(((u, v, data["time"], data.get("weight", 1))
+                                                     for u, v, data in temporal.temporal_edges(data=True)),
+                                                    exported_network),
                             metadata)
         console.print(f"✓ Edge list exported to CSV file: {csv_filename}")
 

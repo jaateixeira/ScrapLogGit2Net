@@ -223,7 +223,7 @@ The simplest and most widely used network: an undirected graph where two develop
 ```
 
 ## Weighted inter-individual network
-Same nodes and ties as the unweighted network, but each tie carries a `weight` attribute that quantifies the collaborative relationship between two developers, so you can tell strong ties from incidental ones. It is derived from the temporal network (see `scraplog/networks/weighted.py` for the exact weighting). The weight is written to the GraphML file as an edge attribute.
+Same nodes and ties as the unweighted network, but each tie carries a `weight` attribute that quantifies the collaborative relationship between two developers, so you can tell strong ties from incidental ones. It is derived from the temporal network: by default the number of co-edits (one per developer pair and commit time), or with `--weight-by` the files or lines shared in them (Q14, `scraplog/weights.py`). The weight is written to the GraphML file as an edge attribute.
 
 ```
 ./scrapLog.py -r test-data/TensorFlow/tensorFlowGitLog-first-trimester-2024.IN -t inter_individual_graph_weighted
@@ -250,7 +250,7 @@ git log  ->  temporal network  ->  weighted network  ->  unweighted network
 
 ## Edge list (CSV)
 
-Next to every network file, `scrapLog.py` writes `<output>.edges.csv` with the columns `source`, `target` (e-mails), `weight` (number of time-stamped co-edits), `first_ts`, `last_ts` (first and last co-edit as in the log, with the author's UTC offset) and `first_ts_utc`, `last_ts_utc` (the same in UTC). Before the column names, `#` lines record the tool, version, options and input hashes, as in the network file; read it with `pandas.read_csv(f, comment="#")` or, in R, `read.csv(f, comment.char = "#")`. Rows are sorted, so the same input gives the same file. See [`docs/tools/scrapLog.md`](docs/tools/scrapLog.md#output).
+Next to every network file, `scrapLog.py` writes `<output>.edges.csv` with the columns `source`, `target` (e-mails), `weight` (as in the weighted network: the number of time-stamped co-edits, or their summed weights with `--weight-by`), `first_ts`, `last_ts` (first and last co-edit as in the log, with the author's UTC offset), `first_ts_utc`, `last_ts_utc` (the same in UTC) and `coedits` (the number of time-stamped co-edits). Before the column names, `#` lines record the tool, version, options and input hashes, as in the network file; read it with `pandas.read_csv(f, comment="#")` or, in R, `read.csv(f, comment.char = "#")`. Rows are sorted, so the same input gives the same file. See [`docs/tools/scrapLog.md`](docs/tools/scrapLog.md#output).
 
 ## Version and options in every network file
 
@@ -288,10 +288,13 @@ A developer is identified by e-mail, so one person who commits from several addr
 Bots touch many files and become hubs. scrapLog flags them on every run, in the `bot` column of `<output>.identities.csv` and in a console table with their commits, and leaves them out only with `--exclude-bots`, so the default networks stay as before. An account is a bot if its name or e-mail contains `[bot]`, is a known bot account (dependabot, renovate, github-actions, …), ends in `bot` or `robot` after a separator, or is a known automated account; `--bots FILE` adds e-mails or regular expressions. GitHub `noreply` addresses are not bots by themselves: people commit with them. Shared import accounts are treated as bots: in TensorFlow, `gardener@tensorflow.org` imports Google's internal commits, so many people are behind it; it made 1,422 of the 4,431 commits of the first trimester of 2024. Leaving it out is a research choice to state in a paper.
 
 ### Q12 · Renamed files are followed only on request, and only without changes
-A file is identified by its path, so a file that was moved is two files, and developers who changed it before and after the move are not linked. `--follow-renames` links them, using the renames git reports in a log made with `--name-status -M`. Only pure renames (`R100`, content unchanged) are followed: a rename with edits may be a different file in all but name, and git's similarity threshold is a heuristic. The file is known by its latest path; every rename and whether it was followed is listed in `<output>.renames.csv`. Following is time-aware: a path used again after its file was moved away is a new file. In this repository's own history, a wrapper script created at the path of a module that had been moved into `scraplog/` was one file by path, and is a separate file with `--follow-renames`; so following renames can lower weights as well as raise them.
+A file is identified by its path, so a file that was moved is two files, and developers who changed it before and after the move are not linked. `--follow-renames` links them, using the renames git reports in a log made with `--name-status -M`. Only pure renames (`R100`, content unchanged) are followed: a rename with edits may be a different file in all but name, and git's similarity threshold is a heuristic. The file is known by its latest path; every rename and whether it was followed is listed in `<output>.renames.csv`. Following is time-aware: a path used again after its file was moved away is a new file. A path that was deleted and used again stays one file, as without the option. In this repository's own history, a wrapper script created at the path of a module that had been moved into `scraplog/` was one file by path, and is a separate file with `--follow-renames`; so following renames can lower weights as well as raise them.
 
 ### Q13 · Co-authors are credited only on request, like the author
 Pair and mob programming leave co-authors only in `Co-authored-by:` trailers of the commit message. With `--co-authors` and a log that carries the trailers, each co-author counts as having changed every file of the commit, like its author, and is linked to the author. A pair gets one co-edit per commit time, as between commits, so a 10-file commit by Alice with co-author Bob adds 1 to Alice–Bob. `--mailmap`, `-fe` and `--exclude-bots` apply to each person. AI assistants can appear as co-authors: in this repository's history, `Claude Opus 5.5 <noreply@anthropic.com>` is a co-author of 88 commits and becomes a developer node with `--co-authors`; leave it out with `-fe` or `--bots` if it should not count.
+
+### Q14 · A tie's weight counts co-edits, unless asked to count files or lines
+A co-edit is one developer pair at one commit time, so by default (`--weight-by commits`) a tie's weight is its number of co-edits, however many files they share in each. `--weight-by file-commits` counts each file they share in each co-edit, and `--weight-by lines` the lines added + deleted in those files by the later commit (from a `--numstat --summary -M` log). Example: Alice changes `a.py` and `b.py`; Carol then changes both, then `a.py` twice: Alice–Carol weighs 3 by commits and 4 by file-commits. A file change with no countable lines (binary file, pure rename) counts as 1 line, so every option gives the same pairs; `--min-coedits` and `--max-coedits` always count co-edits. The edge list has both the `weight` and a `coedits` column.
 
 # How to use `scrapLog.py`
 You need basic skills in Git and basic skills on how to invoke Python scripts (test case scripts are implemented in bash). Knowing Python code will also help a lot. You do not need to be a programmer to use ScrapLogGit2Net, but if you are one, and find it useful, please contribute to the project.
@@ -310,7 +313,7 @@ Obtain the commit logs that will be the main input for ScrapLogGit2Net. In this 
 git log --pretty=format:"==%an;%ae;%ad==" --name-only > tensorFlowGitLog.IN
 ```
 
-To follow renamed files (`--follow-renames`, Q12), use `--name-status -M` instead of `--name-only`. To credit co-authors (`--co-authors`, Q13), use `--pretty=format:"==%an;%ae;%ad==%n%(trailers:key=Co-authored-by,unfold)"`.
+To follow renamed files (`--follow-renames`, Q12), use `--name-status -M` instead of `--name-only`. To credit co-authors (`--co-authors`, Q13), use `--pretty=format:"==%an;%ae;%ad==%n%(trailers:key=Co-authored-by,unfold)"`. To weight ties by lines (`--weight-by lines`, Q14), use `--numstat --summary -M` instead of `--name-only`.
 
 If you are lost by this point, time to learn about Git.
 ```
@@ -518,7 +521,7 @@ Commits that only touch ignored files are skipped. If the filter file is missing
 - **Tested.** Unit and acceptance tests run on GitHub for every push and pull request (see [Testing](#testing)).
 
 ## To implement (volunteers welcome)
-- **Planned next**, in order: relational-event export (REM/DyNAM), time-sliced snapshots and weighting options (by commits, by file and commit, by lines of code). Design questions for each are in [docs/roadmap.md](docs/roadmap.md).
+- **Planned next**, in order: relational-event export (REM/DyNAM) and time-sliced snapshots. Design questions for each are in [docs/roadmap.md](docs/roadmap.md).
 - Other edge definitions, specified by three skipped unit tests: developer–file (bipartite) and file-dependency networks. They change research results, so open questions must be settled first; see [docs/planned-network-definitions.md](docs/planned-network-definitions.md).
 - Account for co-authorships made explicit with the 'Co-authored-by:' string on the trailer of the commit's message [see documentation on https://docs.github.com/en/pull-requests](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors). Opens the way for triangulation.
 - Account for commits on behalf of organizations using the 'on-behalf-of: @ORG NAME[AT]ORGANIZATION.COM' string on the trailer of the commit's message [see documentation on https://docs.github.com/en/pull-requests](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-on-behalf-of-an-organization).
@@ -570,7 +573,7 @@ Install the test dependencies first (`python -m pip install -e ".[test]"`), then
   ```
   They need two system tools that pip cannot install: `xmllint` (Debian/Ubuntu: `sudo apt install libxml2-utils`) and `unzip`. If one is missing, the scripts stop at the start with the install command. Each script exits with code 1 if any test case fails.
 
-As of November 2026 there are 447 unit tests in 42 files (444 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
+As of November 2026 there are 476 unit tests in 43 files (473 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
 
 Both the unit tests and the four acceptance scripts run on GitHub Actions for every push and every pull request into `main` (see the badges at the top). See [tests/test_guide.md](tests/test_guide.md) for how to write new tests.
 

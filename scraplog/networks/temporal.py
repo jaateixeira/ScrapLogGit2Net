@@ -34,6 +34,7 @@ from datetime import datetime
 from scraplog.networks.temporal_plot import plot_temporal_network
 from scraplog.networks.temporal_report import print_first_n_temporal_edges, print_temporal_edges_table, print_temporal_graph_stats, print_temporal_network_summary
 from scraplog.networks.timestamps import git_timestamp_to_iso
+from scraplog.weights import coedit_weight, file_weight_in_lines
 
 
 def aggregate_to_coauthorship_temporal_network( state: ProcessingState, file_collaboration_graph: tx.TemporalMultiGraph) -> tx.TemporalGraph:
@@ -72,7 +73,8 @@ def aggregate_to_coauthorship_temporal_network( state: ProcessingState, file_col
 
     # Track added (dev1, dev2, time) combinations to avoid duplicates
     # Set elements are tuples with developers sorted lexicographically
-    added_coauthorships: Set[Tuple[str, str, str]] = set()
+    # (dev1, dev2, time) -> {file: lines}, in first-seen order
+    added_coauthorships: Dict[Tuple[str, str, str], Dict[Any, Optional[int]]] = {}
 
     # Process all temporal edges from the input multigraph
     for edge in file_collaboration_graph.temporal_edges(data=True):
@@ -114,17 +116,22 @@ def aggregate_to_coauthorship_temporal_network( state: ProcessingState, file_col
             timestamp
         )
 
-        # Add edge only if this (dev_pair, time) combination hasn't been seen before
+        # One co-edit per (dev_pair, time); its shared files (first lines seen) give its weight
         if coauthorship_key not in added_coauthorships:
-            coauthorship_network.add_edge(
-                dev1_normalized,
-                dev2_normalized,
-                time=timestamp  # Only preserve the time attribute
-            )
-            added_coauthorships.add(coauthorship_key)
+            added_coauthorships[coauthorship_key] = {}
+        elif verbose_mode or very_verbose_mode:
+            console.print(f"{coauthorship_key=} seen before: same co-edit")
+        added_coauthorships[coauthorship_key].setdefault(attributes.get('file'), attributes.get('lines'))
+
+    # In first-seen order. With --weight-by file-commits or lines, each edge has its weight
+    # (scraplog/weights.py); with commits (the default) it has only its time, as before
+    weight_by = state.weight_by
+    for (dev1_normalized, dev2_normalized, timestamp), lines_by_file in added_coauthorships.items():
+        if weight_by == "commits":
+            coauthorship_network.add_edge(dev1_normalized, dev2_normalized, time=timestamp)
         else:
-            if verbose_mode or very_verbose_mode:
-                console.print(f"{coauthorship_key=} dropped as seen before")
+            weight = coedit_weight(weight_by, (file_weight_in_lines(lines) for lines in lines_by_file.values()))
+            coauthorship_network.add_edge(dev1_normalized, dev2_normalized, time=timestamp, weight=weight)
 
 
     if verbose_mode or very_verbose_mode:
@@ -246,7 +253,13 @@ def extract_temporal_network_from_parsed_change_log_entries(
                 timestamp_str = entry[2]
                 return datetime.strptime(timestamp_str, '%a %b %d %H:%M:%S %Y %z')
 
-        sorted_entries = sorted(parsed_change_log_entries, key=_get_timestamp_for_sorting)
+        # stable: entries of the same time keep their log order
+        order = sorted(range(len(parsed_change_log_entries)),
+                       key=lambda i: _get_timestamp_for_sorting(parsed_change_log_entries[i]))
+        sorted_entries = [parsed_change_log_entries[i] for i in order]
+        # --weight-by lines: each file's lines in the entry (scraplog/weights.py)
+        lines_of_entries = ([state.entry_file_lines[i] for i in order] if state.weight_by == "lines"
+                            else [None] * len(order))
 
         if very_verbose_mode or debug_mode:
             print_info(f"Processing {len(sorted_entries)} entries in chronological order")
@@ -267,7 +280,7 @@ def extract_temporal_network_from_parsed_change_log_entries(
         # Example of how to add files:
         # accumulated_history_of_contributors_by_file['src/main.py'].add('alice@example.com')
 
-        for developer_info, files, timestamp in sorted_entries:
+        for (developer_info, files, timestamp), lines_by_file in zip(sorted_entries, lines_of_entries):
             developer_email, developer_affiliation = developer_info
             moment = datetime.strptime(timestamp, '%a %b %d %H:%M:%S %Y %z')
 
@@ -290,7 +303,11 @@ def extract_temporal_network_from_parsed_change_log_entries(
                         if verbose_mode or very_verbose_mode or debug_mode:
                             print_key_action(
                                 f"NEW relational edge u={developer_email} and v= {collaborator}, on {file=} with {timestamp=}")
-                        t_graph.add_edge(developer_email, collaborator, time=git_timestamp_to_iso(timestamp),file=file)
+                        if lines_by_file is None:
+                            t_graph.add_edge(developer_email, collaborator, time=git_timestamp_to_iso(timestamp),file=file)
+                        else:
+                            t_graph.add_edge(developer_email, collaborator, time=git_timestamp_to_iso(timestamp),
+                                             file=file, lines=lines_by_file[file])
 
                 accumulated_history_of_contributors_by_file[file].add(developer_email)
                 accumulated_history_of_files_by_contributor[developer_email].add(file)

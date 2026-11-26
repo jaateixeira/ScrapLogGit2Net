@@ -111,6 +111,7 @@ class ProcessingStatistics:
     n_co_author_lines: int = 0  # valid Co-authored-by trailers read (with or without --co-authors)
     n_co_author_credits: int = 0  # co-authors credited with a commit (--co-authors)
     n_malformed_co_author_lines: int = 0  # Co-authored-by lines without '<e-mail>', ignored
+    n_numstat_lines: int = 0  # --numstat file lines read (needed by --weight-by lines)
 
     def increment_validation_errors(self) -> None:
         """Increment validation error count."""
@@ -232,6 +233,13 @@ class ProcessingState:
     min_coedits: int = 1
     # ... and at most this many (--max-coedits). None: no upper limit
     max_coedits: Optional[int] = None
+    # Weight of a tie (--weight-by, scraplog/weights.py): 'commits' (one per co-edit, i.e.
+    # per developer pair and commit time), 'file-commits' (per shared file of each co-edit)
+    # or 'lines' (lines added + deleted in the shared files by the later commit)
+    weight_by: str = "commits"
+    # With weight_by 'lines': for each parsed entry, its files' weights in lines (path -> lines
+    # added + deleted, at least 1), aligned with parsed_change_log_entries
+    entry_file_lines: list = field(default_factory=list)
     # Hotspot files left out before building networks (see scraplog/hotspots.py):
     # the top N files by number of developers (--ignore-top-hotspot-files) and files with more
     # developers than this (--ignore-files-with-more-than-developers; None: no limit)

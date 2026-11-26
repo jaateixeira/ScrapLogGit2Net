@@ -51,23 +51,15 @@ Implemented as `--co-authors` (README, Q13; [scrapLog page](tools/scrapLog.md)).
 - Ties per slice only, or cumulative.
 - File names and format (one GraphML per slice, or one file with all slices).
 
-## 6. Weighting options and lines-of-code weights
+## 6. Weighting options and lines-of-code weights — done
 
-**Decided (2026-11-18).** One option for the weight of a tie, e.g. `--weight-by`, with three values:
-1. `commits` (the default, today's rule): one per developer pair and commit time, however many files they share.
-2. `file-commits`: one per shared file per co-editing commit. Example: Alice changes `a.py` and `b.py` at 10:00, Carol changes `a.py` and `b.py` at 11:00, then `a.py` at 12:00 and at 13:00: `commits` gives Alice–Carol 3, `file-commits` 4.
-3. `lines`: lines added + deleted, in the shared files, by the commit that creates the co-edit (the later developer's).
-
-Values 1 and 2 need no new input; value 3 needs the `--numstat` log below.
-
-**What.** Weight ties by lines changed (from `git log --numstat`) instead of the number of co-edits. The network types `inter_individual_weighted_LOC_temporal` and `inter_individual_graph_weighted_SUM_LOC` exist as options but are not exported.
-
-**Why.** A one-line fix and a 2,000-line rewrite count the same now.
-
-**Design questions.**
-- The input format must include `--numstat`, as for item 3. Binary files (`-` in numstat) and renames must be handled deliberately.
-- Which lines count for a tie: decided, the later developer's (see above).
-- Added and deleted lines together or separately.
+Implemented as `--weight-by {commits,file-commits,lines}` (README, Q14; [scrapLog page](tools/scrapLog.md); `scraplog/weights.py`). Decisions (2026-11-18 and 2026-11-19):
+- `commits` (the default, today's rule): one per developer pair and commit time, however many files they share. `file-commits`: one per shared file per co-edit (Alice changes `a.py` and `b.py`, Carol changes both, then `a.py` twice: `commits` 3, `file-commits` 4). `lines`: lines added + deleted in the shared files by the commit that creates the co-edit (the later developer's).
+- Input for `lines`: `git log --pretty=format:"==%an;%ae;%ad==" --numstat --summary -M`. `--summary` gives renames git's similarity, so `--follow-renames` follows the same renames as with `--name-status -M`; without it, a 0-line text rename counts as pure.
+- A file change with no countable lines (binary file, pure rename, mode change) counts as 1 line, so every value gives the same pairs and all weights are at least 1.
+- `--min-coedits` and `--max-coedits` count co-edits, whatever the weight.
+- The temporal network's edges get a `weight` attribute (not with `commits`); the edge list's `weight` is the sum, and a `coedits` column is added.
+- The network types `inter_individual_weighted_LOC_temporal` and `inter_individual_graph_weighted_SUM_LOC` are still accepted but not exported.
 
 ## Also planned
 

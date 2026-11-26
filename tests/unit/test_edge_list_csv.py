@@ -25,7 +25,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEST_DATA = PROJECT_ROOT / "test-data"
 ENV = {"PYTHONPATH": str(PROJECT_ROOT), "PATH": "", "COLUMNS": "200"}
 
-HEADER = "source,target,weight,first_ts,last_ts,first_ts_utc,last_ts_utc\n"
+HEADER = "source,target,weight,first_ts,last_ts,first_ts_utc,last_ts_utc,coedits\n"
 
 
 def scraplog(cwd, *args):
@@ -45,7 +45,7 @@ def test_first_and_last_are_chosen_by_instant_not_by_text():
 
     assert rows == [("a@x.org", "b@x.org", 2,
                      "2024-01-01T09:00:00+05:00", "2024-01-01T05:00:00+00:00",
-                     "2024-01-01T04:00:00+00:00", "2024-01-01T05:00:00+00:00")]
+                     "2024-01-01T04:00:00+00:00", "2024-01-01T05:00:00+00:00", 2)]
 
 
 def test_only_the_edges_of_the_network_are_listed():
@@ -73,7 +73,7 @@ def test_csv_file_name(network_file, csv_file):
 THREE_DEVELOPERS = HEADER + (
     "akuegel@google.com,jreiffers@google.com,2,"
     "2024-01-06T04:03:16-08:00,2024-01-08T06:30:42-08:00,"
-    "2024-01-06T12:03:16+00:00,2024-01-08T14:30:42+00:00\n")
+    "2024-01-06T12:03:16+00:00,2024-01-08T14:30:42+00:00,2\n")
 
 
 @pytest.mark.parametrize("network_type, csv_file", [
@@ -134,3 +134,12 @@ def test_filtered_developers_are_not_in_the_edge_list(tmp_path):
     scraplog(tmp_path, "-r", "t.IN", "-t", "inter_individual_graph_temporal", "-fe", "filter.txt")
 
     assert "jreiffers@google.com" not in (tmp_path / "t.temporal.edges.csv").read_text()
+
+
+def test_weights_of_the_co_edits_are_summed():
+    rows = edge_list_rows([
+        ("a", "b", "2024-01-01T00:00:00+00:00", 5),
+        ("a", "b", "2024-01-02T00:00:00+00:00", 7),
+        ("b", "a", "2024-01-02T00:00:00+00:00", 9),   # the same co-edit again: its first weight
+    ])
+    assert [(row[2], row[7]) for row in rows] == [(12, 2)]   # weight, coedits

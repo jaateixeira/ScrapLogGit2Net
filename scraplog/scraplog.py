@@ -22,6 +22,7 @@ from scraplog.hotspots import MAX_TOP_HOTSPOT_FILES, apply_hotspot_filter
 from scraplog.bots import load_bot_rules
 from scraplog.mailmap import load_mailmap
 from scraplog.renames import apply_rename_following
+from scraplog.weights import WEIGHT_BY
 
 
 def print_exit_info(start_time: float) -> None:
@@ -90,6 +91,11 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument('--max-coedits', metavar='N', type=int, default=None,
                         help='only keep developer pairs with at most N time-stamped co-edits '
                              '(counted after --coedit-window). Default: no limit')
+    parser.add_argument('--weight-by', choices=WEIGHT_BY, default='commits',
+                        help='the weight of a tie: commits (the default: one per co-edit, i.e. per developer '
+                             'pair and commit time), file-commits (one per shared file of each co-edit) or '
+                             'lines (lines added + deleted in the shared files by the later commit; at least 1 '
+                             'per file; needs a log made with --numstat -M)')
     parser.add_argument('--ignore-top-hotspot-files', metavar='K', type=int, default=0,
                         help='ignore the K files (0-20) changed by the most developers (ties broken by '
                              'path), before building the networks. Listed in <output>.ignored-files.csv')
@@ -179,6 +185,7 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
     state.exclude_bots = args.exclude_bots
     state.follow_renames = args.follow_renames
     state.credit_co_authors = args.co_authors
+    state.weight_by = args.weight_by
 
     if args.coedit_window is not None:
         try:
@@ -293,6 +300,15 @@ def report_co_authors(state: ProcessingState) -> None:
                       "'Name <e-mail>' were ignored (-v shows them)")
 
 
+def check_weight_by_lines(state: ProcessingState) -> None:
+    """--weight-by lines needs a --numstat log: stop if the log has no numstat lines (each file
+    would weigh 1 line, which is file-commits under another name)."""
+    if state.weight_by == "lines" and not state.statistics.n_numstat_lines:
+        print_fatal_error("--weight-by lines: the log has no --numstat lines",
+                          'Make it with: git log --pretty=format:"==%an;%ae;%ad==" --numstat -M > <name>.IN')
+        sys.exit(1)
+
+
 def report_followed_renames(state: ProcessingState, n_followed: int) -> None:
     """Say how many renames --follow-renames followed (see scraplog/renames.py)."""
     if not state.renames:
@@ -333,6 +349,7 @@ def main() -> None:
     args = parse_arguments()
     setup_processing_state(state, args)
     process_changelog_file(state, args)
+    check_weight_by_lines(state)
     report_bots(state)
     if state.credit_co_authors:
         report_co_authors(state)

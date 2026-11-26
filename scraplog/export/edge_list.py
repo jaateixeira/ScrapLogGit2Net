@@ -5,13 +5,16 @@ scrapLog writes, next to every network file, a CSV with one row per pair of
 developers who co-edited at least one file:
 
     source, target   the two developers' e-mail addresses, source < target
-    weight           number of distinct time-stamped co-edits of the pair (the
-                     weight of the weighted network)
+    weight           the weight of the pair in the weighted network: its number of
+                     distinct time-stamped co-edits (--weight-by commits, the default),
+                     or the sum of their weights (file-commits, lines: scraplog/weights.py)
     first_ts         earliest co-edit, as in the log (ISO 8601 with the author's
                      UTC offset, as in the temporal network)
     last_ts          latest co-edit, as in the log
     first_ts_utc     first_ts converted to UTC
     last_ts_utc      last_ts converted to UTC
+    coedits          number of distinct time-stamped co-edits of the pair (the weight,
+                     with --weight-by commits)
 
 Earliest and latest are decided by the instant, not by the text, so offsets
 are compared correctly. Rows are sorted by (source, target), so the same input
@@ -38,9 +41,9 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple, Union
 
 import networkx as nx
 
-COLUMNS = ("source", "target", "weight", "first_ts", "last_ts", "first_ts_utc", "last_ts_utc")
+COLUMNS = ("source", "target", "weight", "first_ts", "last_ts", "first_ts_utc", "last_ts_utc", "coedits")
 
-Row = Tuple[str, str, int, str, str, str, str]
+Row = Tuple[str, str, int, str, str, str, str, int]
 
 
 def edge_list_path(network_file: Union[str, Path]) -> Path:
@@ -64,20 +67,20 @@ def _utc(timestamp: str) -> str:
     return _instant(timestamp).astimezone(timezone.utc).isoformat()
 
 
-def edge_list_rows(coedits: Iterable[Tuple[str, str, str]],
-                   network: Optional[nx.Graph] = None) -> List[Row]:
+def edge_list_rows(coedits: Iterable[tuple], network: Optional[nx.Graph] = None) -> List[Row]:
     """Rows of the edge list.
 
-    coedits: (developer, developer, time stamp) for each time-stamped co-edit, e.g.
-        temporal_graph.temporal_edges(data="time"). Repeated triples are counted once.
+    coedits: (developer, developer, time stamp) or (developer, developer, time stamp, weight)
+        for each time-stamped co-edit, e.g. temporal_graph.temporal_edges(data="time"); the
+        weight is 1 if not given. A repeated (pair, time) is one co-edit, with its first weight.
     network: if given, only its edges are listed, and each must have co-edits.
     """
-    times: Dict[Tuple[str, str], set] = {}
-    for u, v, timestamp in coedits:
+    times: Dict[Tuple[str, str], Dict[str, int]] = {}
+    for u, v, timestamp, *weight in coedits:
         if u == v:
             continue
         pair = (min(str(u), str(v)), max(str(u), str(v)))
-        times.setdefault(pair, set()).add(str(timestamp))
+        times.setdefault(pair, {}).setdefault(str(timestamp), weight[0] if weight else 1)
 
     if network is not None:
         pairs = {(min(str(u), str(v)), max(str(u), str(v))) for u, v in network.edges()}
@@ -92,7 +95,8 @@ def edge_list_rows(coedits: Iterable[Tuple[str, str, str]],
         # by instant; equal instants written with different offsets are ordered by their text
         ordered = sorted(times[(source, target)], key=lambda ts: (_instant(ts), ts))
         first, last = ordered[0], ordered[-1]
-        rows.append((source, target, len(ordered), first, last, _utc(first), _utc(last)))
+        weight = sum(times[(source, target)].values())
+        rows.append((source, target, weight, first, last, _utc(first), _utc(last), len(ordered)))
     return rows
 
 

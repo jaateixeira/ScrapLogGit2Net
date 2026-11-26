@@ -33,7 +33,7 @@ Extracts collaboration networks from `git log` data (who works with whom, via sh
 
 ## Conventions
 - Python 3.12+, type hints, small pure functions; I/O at the edges.
-- pandas/networkx for graphs. Export GraphML and edge-list CSV (source, target, weight, first_ts, last_ts, first_ts_utc, last_ts_utc; `#` header lines with tool, version, parameters and input hashes).
+- pandas/networkx for graphs. Export GraphML and edge-list CSV (source, target, weight, first_ts, last_ts, first_ts_utc, last_ts_utc, coedits; `#` header lines with tool, version, parameters and input hashes).
 - Large repos: stream the git log, don't load it all into memory.
 - Never commit data dumps, tokens, or cloned repos. Keep these in `.gitignore`.
 
