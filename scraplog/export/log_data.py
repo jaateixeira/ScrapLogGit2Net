@@ -24,6 +24,7 @@ from typing import Dict, Optional
 
 from scraplog.metadata import graphml_metadata_data, graphml_metadata_keys
 from scraplog.core.types import Email, Affiliation
+from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 
 # Replace '@' and '.' by "AT" and "DOT"
 def clearDotsAndAts(contribEmail):
@@ -239,17 +240,18 @@ def create_graphml_file(network_with_affiliation_attributes :nx.Graph,
 
     if network_with_affiliation_attributes is None:
         print_fatal_error("The network to export is None")
-        print_fatal_error("The input did not led to the creation of a valid network ")
+        print_fatal_error(NO_NETWORK_MESSAGE)
         console.print(f"Attempting to export {network_with_affiliation_attributes=}")
-        exit(1)
+        sys.exit(EXIT_NO_NETWORK)
     
+    # Fewer than two nodes or no edge: no co-edits, not an error (scraplog/exit_codes.py)
     if network_with_affiliation_attributes.order() < 2:
-        print_fatal_error("Network have less than two nodes !")
-        exit(1)
+        print_fatal_error("Network have less than two nodes !", NO_NETWORK_MESSAGE)
+        sys.exit(EXIT_NO_NETWORK)
 
     if network_with_affiliation_attributes.size() < 1:
-        print_fatal_error("Network have less than one edge !!")
-        exit(1)
+        print_fatal_error("Network have less than one edge !!", NO_NETWORK_MESSAGE)
+        sys.exit(EXIT_NO_NETWORK)
 
         
     ## verify affiliations

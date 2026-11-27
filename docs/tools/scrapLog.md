@@ -34,7 +34,7 @@ tensorflow/compiler/mlir/quantization/tensorflow/python/quantize_model.py
 Details from the parser (`scraplog/parsing.py`):
 
 - The header must match `==name;email;date timezone==`, where the timezone is like `-0700`. Three other header forms are also accepted: `==Name email;;date timezone==`, `==email;;date timezone==`, and a Launchpad bot header `==Launchpad;;date timezone==` (email `launchpad@bot.bot`, affiliation `bot`).
-- A header that cannot be parsed is skipped and counted as a skipped block. An email without `@` counts as a validation error.
+- A header that cannot be parsed is skipped and counted as a skipped block. An e-mail that cannot be parsed (no `@`, or nothing before or after it: `name`, `@name`, `name@`) counts as a validation error and its commit is left out with a warning; `--keep-malformed-emails` keeps such commits (see Options).
 - Blank lines are ignored. A commit with no files left (empty, merge, or all files filtered out) is skipped.
 - If the log starts with a line that is not a header, the tool stops with an error (exit code 1).
 
@@ -103,6 +103,15 @@ Other output:
 - `app.log` in the current directory. The logger writes it on every run (it may stay empty). It rotates at 10 MB.
 - A processing summary on the console: lines and commit blocks read, skipped blocks, number of nodes and edges, number of unique affiliations, and similar affiliation strings. A table with the run time and the arguments is printed at exit.
 
+Exit codes (`scraplog/exit_codes.py`), so that batch scripts can tell the cases apart:
+
+| Code | Meaning |
+|---|---|
+| 0 | The network files were written. |
+| 1 | An error: invalid options, unreadable input, failed export. |
+| 2 | An invalid command line (argparse). |
+| 3 | No network: the input leaves no commit with files after parsing and filtering (an empty log, every file filtered out, every author left out), or its commits give no co-edits. The message is "The input did not led to the creation of a valid network". |
+
 ## Options
 
 | Option | Meaning | Default |
@@ -129,6 +138,7 @@ Other output:
 | `--follow-renames` | Treat a file that was renamed or moved without changes (`R100` in a `--name-status -M` log, see Input) as one file, named by its latest path, so developers who changed it before and after the move co-edit it. Renames with any change to the content (`R099` and below) and copies are not followed: the new path is a new file. Renames and deletions are taken from every commit, including commits left out by `-fe` or `--exclude-bots`. A path used again after its file was moved away by a followed rename is a new file; a path that was deleted (or left by a rename that is not followed) and used again is the same file as before, as without `--follow-renames`. `-ff`, `-ie` and `-xe` match the path as written in each commit; hotspot options and `<output>.ignored-files.csv` use the latest path. Every rename in the log is listed in `<output>.renames.csv` (`commit_time`, `old_path`, `new_path`, `similarity`, `followed`). Also works with a `--numstat --summary -M` log (see Input). With a `--name-only` log there is nothing to follow: a warning is printed and the networks are unchanged. | off |
 | `--exclude-bots` | Leave out commits by bots before the networks are built, as `-fe` does. Bots are detected on every run and listed in the console and in the `bot` column of `<output>.identities.csv`; this option only excludes them. With `--mailmap`, the original and the mapped identity are both checked. Built-in rules (case-insensitive; a GitHub id prefix such as `12345+` is ignored): `[bot]` in the name or e-mail; the name or e-mail local part is a known bot account (dependabot, renovate, github-actions, greenkeeper, pre-commit-ci, …); it ends in `bot` or `robot` after a space, `-`, `_` or `.` (so `Talbot` is not a bot); or the e-mail is a known automated or shared account (`gardener@tensorflow.org`, TensorFlow's import account for Google-internal commits; `noreply@github.com`). GitHub `noreply` addresses of people are not bots. The full list is in `scraplog/bots.py`. | off |
 | `--bots FILE` | More bot accounts, one per line: an e-mail (exact, case-insensitive) or `re:<regex>` (a Python regular expression searched, case-insensitive, in `Name <e-mail>`); lines starting with `#` are comments. Used for the `bot` column and `--exclude-bots`. A line that is neither stops the tool with exit code 1. Its SHA-256 is recorded in `scraplog_inputs`. | none |
+| `--keep-malformed-emails` | Keep commits whose author e-mail cannot be parsed: no `@`, or nothing before or after it (`name`, `@name`, `name@`). The e-mail as written is the developer's node, with the affiliation `unknown_by_ScrapLog`. Without it, such commits are left out with a warning and counted as validation errors. | off |
 | `--mailmap FILE` | Merge identities with a file in Git's `.mailmap` format (see `git help gitmailmap`), e.g. `Alice <alice@work.com> <alice@home.org>`. Applied to every commit right after parsing, with Git's rules (names and e-mails matched without regard to case; an entry for a name and e-mail wins over one for the e-mail alone). The mapped e-mail is the developer's node and gives the affiliation. `-fe` removes a commit if its original or its mapped e-mail is listed. A file that cannot be read or has a malformed line stops the tool with exit code 1. | none |
 | `-o OUTPUT_FILE`, `--output-file OUTPUT_FILE` | Write the network to this file name instead of the default name. The name is used as given; no extension is added. For the unweighted and weighted types it must end in `.graphml` (in any case); otherwise the tool stops with "outfilename must finish with .graphml extension", writes no file and exits with code 1. For the temporal type the file is a zip archive whatever its name. | see Output |
 | `-v`, `--verbose` | Verbosity. `-v` gives verbose output; `-vv` gives very verbose output. `-vvv` (or more) turns on neither mode, so it prints as much as no `-v`. | off |

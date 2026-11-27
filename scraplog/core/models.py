@@ -112,6 +112,7 @@ class ProcessingStatistics:
     n_co_author_credits: int = 0  # co-authors credited with a commit (--co-authors)
     n_malformed_co_author_lines: int = 0  # Co-authored-by lines without '<e-mail>', ignored
     n_numstat_lines: int = 0  # --numstat file lines read (needed by --weight-by lines)
+    n_malformed_emails: int = 0  # commit headers whose e-mail cannot be parsed ('name', '@name', 'name@')
 
     def increment_validation_errors(self) -> None:
         """Increment validation error count."""
@@ -253,6 +254,9 @@ class ProcessingState:
     # by bots are dropped only with --exclude-bots
     bot_rules: Optional[Any] = None
     exclude_bots: bool = False
+    # --keep-malformed-emails: keep authors whose e-mail cannot be parsed (no '@', or nothing
+    # before or after it) as written, with an unknown affiliation, instead of leaving them out
+    keep_malformed_emails: bool = False
     # --follow-renames (scraplog/renames.py): every rename in the log (renames.Rename), the
     # renames and deletions of each commit (by commit index, from every commit, also those
     # left out), the commit index of each parsed entry, and the times of the first and last commit

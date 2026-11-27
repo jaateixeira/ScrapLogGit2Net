@@ -12,7 +12,8 @@ from scraplog.utils.debugging import handle_step_completion
 from scraplog.utils.unified_console import console, print_fatal_error
 from scraplog.utils.unified_logger import logger
 from scraplog.utils.validators import AffiliationValidationError
-from scraplog.identity import extract_affiliation_from_email
+from scraplog.identity import node_affiliation
+from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 
 
 def aggregate_files_and_contributors(state: ProcessingState) -> None:
@@ -94,10 +95,10 @@ def create_network_graph(state: ProcessingState) -> None:
         if state.verbose_mode: logger.debug(f"Adding node attributes to {node=}")
 
         node_email = node
-        node_affiliation = extract_affiliation_from_email(node, state)
+        affiliation = node_affiliation(node, state)
         state.dev_to_dev_network.nodes[node]['email'] = node_email
-        state.dev_to_dev_network.nodes[node]['affiliation'] = node_affiliation
-        state.affiliations[node] = node_affiliation
+        state.dev_to_dev_network.nodes[node]['affiliation'] = affiliation
+        state.affiliations[node] = affiliation
 
 
 def apply_email_filtering(state: ProcessingState) -> None:
@@ -163,8 +164,8 @@ def enrich_graph_with_affiliation(
     """
 
     if graph is None:
-        print_fatal_error("The input did not led to the creation of a valid network ")
-        sys.exit(1)
+        print_fatal_error(NO_NETWORK_MESSAGE)
+        sys.exit(EXIT_NO_NETWORK)
 
     missing = [node for node in graph.nodes() if node not in affiliation_map]
     if missing:

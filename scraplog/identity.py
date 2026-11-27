@@ -137,6 +137,16 @@ def extract_affiliation_from_email(
             console.print(f"Error extracting affiliation from {email}: {e}")
         return "unknown_by_ScrapLog"
 
+UNKNOWN_AFFILIATION = "unknown_by_ScrapLog"
+
+
+def node_affiliation(email: Email, state: ProcessingState) -> str:
+    """The affiliation of a developer's node: as extract_affiliation_from_email, but never None.
+    A node always needs one to be exported. An e-mail that cannot be parsed ('@name', 'name@',
+    no '@') reaches a network only with --keep-malformed-emails; its affiliation is unknown."""
+    return extract_affiliation_from_email(email, state) or UNKNOWN_AFFILIATION
+
+
 def load_email_filter_file(state: ProcessingState, filter_file_path: str) -> None:
     """Load email filter list from file."""
     try:

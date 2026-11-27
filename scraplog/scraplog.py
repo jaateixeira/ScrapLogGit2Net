@@ -23,6 +23,7 @@ from scraplog.bots import load_bot_rules
 from scraplog.mailmap import load_mailmap
 from scraplog.renames import apply_rename_following
 from scraplog.weights import WEIGHT_BY
+from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 
 
 def print_exit_info(start_time: float) -> None:
@@ -121,6 +122,10 @@ def parse_arguments() -> argparse.Namespace:
                              "(Proper Name <proper@e.mail> <commit@e.mail>). The mapped e-mail is the "
                              "developer's node. Merges and possible duplicates are listed in "
                              "<output>.identities.csv")
+    parser.add_argument('--keep-malformed-emails', action='store_true',
+                        help="keep commits whose author e-mail cannot be parsed (no '@', or nothing before or "
+                             "after it, e.g. 'name', '@name', 'name@'): the e-mail as written is the node, with "
+                             "an unknown affiliation. Default: such commits are left out with a warning")
     parser.add_argument('-o', '--output-file', type=Path,
                         help='creates a network/graph graphml file with the given name')
 
@@ -183,6 +188,7 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
     if args.bots is not None:
         print_info(f"Bot list {args.bots}: {len(state.bot_rules)} entries")
     state.exclude_bots = args.exclude_bots
+    state.keep_malformed_emails = args.keep_malformed_emails
     state.follow_renames = args.follow_renames
     state.credit_co_authors = args.co_authors
     state.weight_by = args.weight_by
@@ -339,6 +345,17 @@ def report_bots(state: ProcessingState) -> None:
     console.print(table)
 
 
+def stop_if_no_commits(state: ProcessingState) -> None:
+    """Stop with EXIT_NO_NETWORK when no commit with files is left after parsing and filtering
+    (an empty log, every file filtered out, every author left out). The pipeline would
+    otherwise fail later with "object of type 'NoneType' has no len()"."""
+    if not state.parsed_change_log_entries:
+        print_fatal_error(NO_NETWORK_MESSAGE,
+                          "No commit with files is left after parsing and filtering "
+                          f"({state.statistics.n_blocks} commits read).")
+        sys.exit(EXIT_NO_NETWORK)
+
+
 def main() -> None:
     start_time = time.time()
     atexit.register(print_exit_info, start_time)
@@ -357,6 +374,7 @@ def main() -> None:
         report_followed_renames(state, apply_rename_following(state))
     if state.ignore_top_hotspot_files or state.max_developers_per_file is not None:
         report_ignored_hotspot_files(apply_hotspot_filter(state))
+    stop_if_no_commits(state)
     execute_data_processing_pipeline(state)
     export_results(state, args)
 

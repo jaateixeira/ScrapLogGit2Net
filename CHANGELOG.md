@@ -6,6 +6,10 @@ No change to the networks themselves: the same log gives the same developers, ti
 
 ### Fixes
 
+- **No crash when no commit is left.** An empty log, or one whose files are all filtered out (e.g. `-ie .py` on a log without Python files) or whose authors are all left out, crashed with `TypeError: object of type 'NoneType' has no len()`. scrapLog now stops with "The input did not led to the creation of a valid network".
+- **Exit code 3 for "no network".** A log that gives no network (no commit left, or no co-edits) now exits with code 3 (`EXIT_NO_NETWORK`, `scraplog/exit_codes.py`) instead of 1, so batch scripts can tell it from an error. Other errors still exit with 1.
+- **E-mails such as `@name` or `name@`** got no affiliation, and the export of the whole network failed. Their commits are now left out with a warning, like e-mails without `@`. The new **`--keep-malformed-emails`** keeps all such commits: the e-mail as written is the node, with the affiliation `unknown_by_ScrapLog`.
+
 - `scrapLog.py` writes the unweighted network once. It wrote the same file twice; the content is unchanged.
 - **Repeatable figures.** The nofi and nofo visualizers color organizations that are not in the color map by name instead of at random, and the nofi visualizer's spring layout uses a fixed seed. The same input gives byte-identical PNG and PDF files. Organization colors differ from figures made with v1.1-borba. Two organizations can get similar colors; use a color map (`-c`) to choose them.
 - `deanonymize_github_users.py` creates its HTTP cache when processing starts, next to the output file, instead of in the current directory on import (even for `--help`). On a rate limit it waits until the reset time GitHub sends, at most 3 times, then stops with exit code 1, instead of sleeping one hour at a time without limit. Cached responses no longer expire after one hour, so a rerun reuses them; delete the cache file or use `--no-cache` to fetch fresh data.

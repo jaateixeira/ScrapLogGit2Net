@@ -15,7 +15,7 @@ from scraplog.utils.debugging import handle_step_completion, ask_yes_or_no_quest
 import traceback  # the standard module (unified_console.traceback is rich.traceback outside PyCharm)
 from scraplog.utils.unified_console import console, inspect, print_info, print_warning, print_error, print_success, print_fatal_error
 from scraplog.utils.unified_logger import logger
-from scraplog.identity import extract_affiliation_from_email
+from scraplog.identity import UNKNOWN_AFFILIATION, extract_affiliation_from_email
 from scraplog.renames import Rename, apply_summary, parse_file_line, path_events, split_summary_lines
 from scraplog.weights import file_weight_in_lines
 from scraplog.coauthors import split_co_author_lines
@@ -50,14 +50,20 @@ def parse_time_name_email_affiliation(
         # Clean email
         email = email.strip()
 
-        # Validate email format
-        if '@' not in email:
-            console.print(f"WARNING: Invalid email format (no @): {email}")
-            state.statistics.increment_validation_errors()
-            return None
-
-        # Extract affiliation from email domain
+        # Extract affiliation from email domain. None: the e-mail cannot be parsed (no '@', or
+        # nothing before or after it, e.g. '@name' or 'name@'). Such a commit is left out with a
+        # warning, unless --keep-malformed-emails keeps the e-mail as written as the developer's
+        # node, with an unknown affiliation. (Before, '@name' and 'name@' got no affiliation and
+        # stopped the export of the whole network.)
         affiliation = extract_affiliation_from_email(email, state)
+        if affiliation is None or '@' not in email:
+            state.statistics.n_malformed_emails += 1
+            if not state.keep_malformed_emails:
+                console.print(f"WARNING: Invalid email format: {email!r} (commit left out; "
+                              f"--keep-malformed-emails keeps it)")
+                state.statistics.increment_validation_errors()
+                return None
+            affiliation = UNKNOWN_AFFILIATION
 
         # Combine date_time with timezone for complete timestamp
         full_timestamp = f"{date_time_str} {timezone}"

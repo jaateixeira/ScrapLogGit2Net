@@ -17,7 +17,7 @@ from scraplog.utils.string_comparators import find_similar_strings
 import traceback  # the standard module (unified_console.traceback is rich.traceback outside PyCharm)
 from scraplog.utils.unified_console import console, inspect, print_info, print_warning, print_error
 from scraplog.coediting import enrich_graph_with_affiliation
-from scraplog.identity import extract_affiliation_from_email
+from scraplog.identity import node_affiliation
 from scraplog.metadata import run_metadata
 from scraplog.export.edge_list import edge_list_path, edge_list_rows, write_edge_list_csv
 from scraplog.hotspots import write_ignored_files_csv
@@ -117,7 +117,7 @@ def export_results(state: ProcessingState, args: argparse.Namespace) -> None:
             # node IDs and repeated edge IDs, which is not valid GraphML.
             temporal_multigraph = export_log_data.temporal_as_multigraph(output_temporal_graph)
             # The temporal pipeline does not fill state.affiliations; same rule as the other types (Q6)
-            temporal_affiliations = {email: extract_affiliation_from_email(email, state)
+            temporal_affiliations = {email: node_affiliation(email, state)
                                      for email in temporal_multigraph.nodes()}
             enrich_graph_with_affiliation(temporal_multigraph, temporal_affiliations)
             export_log_data.write_temporal_graphml_zip(temporal_multigraph, Path(graphml_filename), metadata)

@@ -4,7 +4,8 @@ exit code 0, so scripts could not tell a failed run from a good one:
 - scrapLog.py on a log without co-edits (no network can be built);
 - scrapLog.py with an -o name that does not end in .graphml;
 - scrap_repo_logs.py on a folder that is not a git repository.
-They now exit with code 1.
+They now exit with code 1, except a log without co-edits: that is not an error, and exits
+with EXIT_NO_NETWORK (3, scraplog/exit_codes.py) so batch scripts can tell it apart.
 
 Run with:
     pytest tests/unit/test_exit_codes.py -v
@@ -14,6 +15,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+from scraplog.exit_codes import EXIT_NO_NETWORK
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEST_DATA = PROJECT_ROOT / "test-data/TensorFlow"
@@ -25,11 +28,11 @@ def run(tmp_path, module, *args):
                           cwd=tmp_path, capture_output=True, text=True, env=ENV, timeout=120)
 
 
-def test_scraplog_without_co_edits_exits_1(tmp_path):
+def test_scraplog_without_co_edits_exits_with_no_network(tmp_path):
     result = run(tmp_path, "scraplog.scraplog", "-r", str(TEST_DATA / "tensorFlowGitLog-3-commits-0-edges.IN"))
 
     assert "input did not led to the creation of a valid network" in result.stdout
-    assert result.returncode == 1
+    assert result.returncode == EXIT_NO_NETWORK == 3
 
 
 def test_scraplog_output_name_without_graphml_exits_1(tmp_path):
