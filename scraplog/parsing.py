@@ -19,6 +19,7 @@ from scraplog.identity import UNKNOWN_AFFILIATION, extract_affiliation_from_emai
 from scraplog.renames import Rename, apply_summary, parse_file_line, path_events, split_summary_lines
 from scraplog.weights import file_weight_in_lines
 from scraplog.coauthors import split_co_author_lines
+from scraplog.file_presets import is_agent_file, is_hub_file
 from scraplog.pipeline import save_processed_data
 
 def parse_time_name_email_affiliation(
@@ -160,6 +161,17 @@ def extract_files_from_block(
         ext = Path(filename).suffix.lower()
 
         if state.file_filtering_mode and is_filtered_file(filename, state):
+            n_filtered_by_name += 1
+            continue
+
+        # Named presets (scraplog/file_presets.py)
+        if state.exclude_agent_files and is_agent_file(filename):
+            state.statistics.n_agent_files_excluded += 1
+            n_filtered_by_name += 1
+            continue
+
+        if state.exclude_hub_files and is_hub_file(filename):
+            state.statistics.n_hub_files_excluded += 1
             n_filtered_by_name += 1
             continue
 

@@ -23,6 +23,7 @@ from scraplog.bots import load_bot_rules
 from scraplog.mailmap import load_mailmap
 from scraplog.renames import apply_rename_following
 from scraplog.weights import WEIGHT_BY
+from scraplog.file_presets import CODE_EXTENSIONS
 from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 
 
@@ -68,6 +69,18 @@ def parse_arguments() -> argparse.Namespace:
         metavar='EXT',
         help='skip files with these extensions (e.g. -xe .json .html .php)'
     )
+    parser.add_argument('--exclude-agent-files', action='store_true',
+                        help='ignore files that exist because a project uses AI coding agents: SKILL.md, '
+                             'CLAUDE.md, AGENTS.md, GEMINI.md, copilot-instructions.md, .cursorrules, and the '
+                             'folders .claude/, .cursor/, .agents/, .codex/, .gemini/, .windsurf/, .opencode/ '
+                             'and skills/ (scraplog/file_presets.py)')
+    parser.add_argument('--exclude-hub-files', action='store_true',
+                        help='ignore project-wide files: README, changelog, contributing, license and authors '
+                             'files, lock and packaging files, .gitignore, Makefile, Dockerfile and .github/ '
+                             '(scraplog/file_presets.py)')
+    parser.add_argument('--code-only', action='store_true',
+                        help='only process source-code files (the programming-language extensions in '
+                             'scraplog/file_presets.py); added to the -ie list if both are given')
     parser.add_argument('-a', '--aggregate-email-prefixes', type=Path,
                         help='JSON file mapping the organization part of email domains to an organization name '
                              '(exact, case-insensitive match; e.g. {"gmail": "google", "googlemail": "google"})')
@@ -265,6 +278,12 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
         }
         print_info(f"Include-extensions filter active: {sorted(state.include_extensions)}")
 
+    state.exclude_agent_files = args.exclude_agent_files
+    state.exclude_hub_files = args.exclude_hub_files
+    if args.code_only:
+        state.include_extensions = set(state.include_extensions) | CODE_EXTENSIONS
+        print_info(f"--code-only: {len(CODE_EXTENSIONS)} source-code extensions")
+
     if args.exclude_all_with_file_extensions:
         state.exclude_extensions = {
             ext if ext.startswith('.') else f'.{ext}'
@@ -345,6 +364,14 @@ def report_bots(state: ProcessingState) -> None:
     console.print(table)
 
 
+def report_file_presets(state: ProcessingState) -> None:
+    """Say how many file changes --exclude-agent-files and --exclude-hub-files left out."""
+    if state.exclude_agent_files:
+        print_info(f"--exclude-agent-files: {state.statistics.n_agent_files_excluded} file changes left out")
+    if state.exclude_hub_files:
+        print_info(f"--exclude-hub-files: {state.statistics.n_hub_files_excluded} file changes left out")
+
+
 def stop_if_no_commits(state: ProcessingState) -> None:
     """Stop with EXIT_NO_NETWORK when no commit with files is left after parsing and filtering
     (an empty log, every file filtered out, every author left out). The pipeline would
@@ -367,6 +394,7 @@ def main() -> None:
     setup_processing_state(state, args)
     process_changelog_file(state, args)
     check_weight_by_lines(state)
+    report_file_presets(state)
     report_bots(state)
     if state.credit_co_authors:
         report_co_authors(state)
