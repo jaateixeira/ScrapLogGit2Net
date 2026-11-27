@@ -25,6 +25,18 @@ from rich.progress import SpinnerColumn, TextColumn
 
 
 
+from scraplog.analysis.network_measures import whole_network_measures
+
+MEASURE_LABELS = {
+    "transitivity": "Transitivity",
+    "degree_centralization": "Degree centralization",
+    "mean_strength": "Mean strength (weighted)",
+    "mean_tie_weight": "Mean tie weight (weighted)",
+    "strength_centralization": "Strength centralization (weighted)",
+    "weighted_transitivity": "Weighted transitivity (Opsahl)",
+}
+
+
 @dataclass
 class ReportConfig:
     """Configuration for GraphML reporting."""
@@ -153,6 +165,11 @@ class GraphMLReporter:
             'is_connected': nx.is_connected(self.graph) if self.graph.number_of_nodes() > 0 else False,
         }
 
+        # Whole-network measures (scraplog/analysis/network_measures.py); the weighted ones
+        # when the edges have a 'weight' (scrapLog's weighted network)
+        weighted = any('weight' in data for _, _, data in self.graph.edges(data=True))
+        self.stats.update(whole_network_measures(self.graph, weighted=weighted))
+
         # Calculate components if graph is not connected
         if not self.stats['is_connected']:
             self.stats['connected_components'] = nx.number_connected_components(self.graph)
@@ -248,6 +265,11 @@ class GraphMLReporter:
 
         if 'connected_components' in self.stats:
             table.add_row("Connected components", str(self.stats['connected_components']))
+
+        for key, label in MEASURE_LABELS.items():
+            if key in self.stats:
+                value = self.stats[key]
+                table.add_row(label, "n/a" if value is None else f"{value:.4f}")
 
         console.print(table)
 
