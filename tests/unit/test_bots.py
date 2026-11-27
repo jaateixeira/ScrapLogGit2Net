@@ -113,9 +113,9 @@ def test_by_default_bots_are_kept_and_reported(tmp_path):
     assert pairs(base) == [[BOT_EMAIL, "alice@a.org", "1"], [BOT_EMAIL, "bob@b.org", "1"],
                            ["alice@a.org", "bob@b.org", "1"]]
     assert data_lines(Path(f"{base}.identities.csv")) == [
-        "original_name,original_email,name,email,commits,co_authored,possible_duplicate,bot",
-        f"dependabot[bot],{BOT_EMAIL},dependabot[bot],{BOT_EMAIL},1,0,,[bot]",
-        "Alice,alice@a.org,Alice,alice@a.org,1,0,,", "Bob,bob@b.org,Bob,bob@b.org,1,0,,"]
+        "original_name,original_email,name,email,commits,co_authored,possible_duplicate,bot,ai_agent",
+        f"dependabot[bot],{BOT_EMAIL},dependabot[bot],{BOT_EMAIL},1,0,,[bot],",
+        "Alice,alice@a.org,Alice,alice@a.org,1,0,,,", "Bob,bob@b.org,Bob,bob@b.org,1,0,,,"]
     assert "Bots detected (1, kept; use --exclude-bots" in result.stdout
 
 
@@ -143,7 +143,7 @@ def test_bots_file_with_exclude_bots(tmp_path):
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert pairs(base) == [["alice@a.org", "carol@c.org", "1"]]   # Bob and dependabot are left out
-    assert "Bob,bob@b.org,Bob,bob@b.org,1,0,,file line 2" in data_lines(Path(f"{base}.identities.csv"))
+    assert "Bob,bob@b.org,Bob,bob@b.org,1,0,,file line 2," in data_lines(Path(f"{base}.identities.csv"))
     assert '"bots": {"path": "bots"' in Path(f"{base}.graphML").read_text().replace("&quot;", '"')
 
 

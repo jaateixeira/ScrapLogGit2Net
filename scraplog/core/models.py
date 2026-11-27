@@ -108,6 +108,7 @@ class ProcessingStatistics:
     n_skipped_blocks: int = 0
     n_commits_excluded_by_email_filter: int = 0  # commits by -fe emails, dropped on purpose
     n_commits_excluded_as_bots: int = 0  # commits by bots, dropped with --exclude-bots
+    n_commits_excluded_as_ai_agents: int = 0  # commits by AI agents, dropped with --exclude-ai-agents
     n_co_author_lines: int = 0  # valid Co-authored-by trailers read (with or without --co-authors)
     n_co_author_credits: int = 0  # co-authors credited with a commit (--co-authors)
     n_malformed_co_author_lines: int = 0  # Co-authored-by lines without '<e-mail>', ignored
@@ -263,6 +264,10 @@ class ProcessingState:
     # (--code-only fills include_extensions)
     exclude_agent_files: bool = False
     exclude_hub_files: bool = False
+    # AI coding agents (scraplog/ai_agents.py): detection is always on; --exclude-ai-agents
+    # leaves them out, --ai-agent-nodes makes each agent family one node
+    exclude_ai_agents: bool = False
+    ai_agent_nodes: bool = False
     # --follow-renames (scraplog/renames.py): every rename in the log (renames.Rename), the
     # renames and deletions of each commit (by commit index, from every commit, also those
     # left out), the commit index of each parsed entry, and the times of the first and last commit

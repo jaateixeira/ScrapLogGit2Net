@@ -20,6 +20,7 @@ from scraplog.renames import Rename, apply_summary, parse_file_line, path_events
 from scraplog.weights import file_weight_in_lines
 from scraplog.coauthors import split_co_author_lines
 from scraplog.file_presets import is_agent_file, is_hub_file
+from scraplog.ai_agents import AI_AGENT_DOMAIN, agent_node_email, identity_family
 from scraplog.pipeline import save_processed_data
 
 def parse_time_name_email_affiliation(
@@ -224,14 +225,26 @@ def resolve_person(state: ProcessingState, name: str, email: str, affiliation: s
         state.excluded_emails.add(original_email)
         return None, "fe"
 
-    # For the identities report (scraplog/identities_report.py); bots are listed there
-    # whether or not they are excluded
+    # AI coding agents (scraplog/ai_agents.py), checked on the original and the mapped
+    # identity. --ai-agent-nodes: every identity of a family is one node, <family>@ai-agent
+    family = identity_family(original_name, original_email, name.strip(), email)
+    agent_node = bool(family) and state.ai_agent_nodes
+    if agent_node:
+        name, email, affiliation = family, agent_node_email(family), AI_AGENT_DOMAIN
+
+    # For the identities report (scraplog/identities_report.py); bots and AI agents are
+    # listed there whether or not they are excluded
     identity = (original_name, original_email, name.strip(), email)
     (state.co_author_commits if co_author else state.identity_commits)[identity] += 1
 
+    # --exclude-ai-agents: leave out AI agents before any network is built, as -fe does
+    if family and state.exclude_ai_agents:
+        return None, "ai_agent"
+
     # --exclude-bots: leave out bots (scraplog/bots.py) before any network is built, as -fe
-    # does. The original and the mapped identity are both checked.
-    if state.exclude_bots and state.bot_rules.identity_reason(*identity):
+    # does. The original and the mapped identity are both checked. With --ai-agent-nodes,
+    # AI agents are kept even if they match a bot rule (e.g. claude[bot])
+    if state.exclude_bots and not agent_node and state.bot_rules.identity_reason(*identity):
         return None, "bot"
     return (email, affiliation), None
 
@@ -354,6 +367,8 @@ def process_commit_block(
                 state.statistics.n_commits_excluded_by_email_filter += 1
             elif exclusion == "bot":
                 state.statistics.n_commits_excluded_as_bots += 1
+            elif exclusion == "ai_agent":
+                state.statistics.n_commits_excluded_as_ai_agents += 1
             return False
 
         # Extract files

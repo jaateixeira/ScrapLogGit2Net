@@ -99,10 +99,10 @@ def test_co_authors_are_credited_with_every_file(tmp_path, network, suffix):
     assert pairs == CREDITED   # Alice, listed as her own co-author, counts once: no self-loop
     assert "3 Co-authored-by trailers, 2 co-authors credited" in stdout
     assert identities(tmp_path, suffix) == [
-        "original_name,original_email,name,email,commits,co_authored,possible_duplicate,bot",
-        "Alice,alice@x.org,Alice,alice@x.org,1,1,,", "Bob,bob@x.org,Bob,bob@x.org,0,1,,",
-        "Renovate Bot,bot@renovateapp.com,Renovate Bot,bot@renovateapp.com,1,0,,ends in bot",
-        "Carol,carol@x.org,Carol,carol@x.org,1,0,,", "Dave,dave@x.org,Dave,dave@x.org,0,1,,"]
+        "original_name,original_email,name,email,commits,co_authored,possible_duplicate,bot,ai_agent",
+        "Alice,alice@x.org,Alice,alice@x.org,1,1,,,", "Bob,bob@x.org,Bob,bob@x.org,0,1,,,",
+        "Renovate Bot,bot@renovateapp.com,Renovate Bot,bot@renovateapp.com,1,0,,ends in bot,",
+        "Carol,carol@x.org,Carol,carol@x.org,1,0,,,", "Dave,dave@x.org,Dave,dave@x.org,0,1,,,"]
 
 
 def test_the_unweighted_network_has_the_same_pairs(tmp_path):
@@ -128,7 +128,7 @@ def test_mailmap_and_filter_apply_to_co_authors(tmp_path):
     pairs, _ = run(tmp_path, "--co-authors", "--mailmap", "mailmap", "-fe", "filter.txt", log=log)
 
     assert pairs == [pair for pair in CREDITED if "dave@x.org" not in pair]
-    assert "Robert,bob@old.org,Bob,bob@x.org,0,1,," in identities(tmp_path)
+    assert "Robert,bob@old.org,Bob,bob@x.org,0,1,,," in identities(tmp_path)
 
 
 def test_co_authors_on_a_log_without_trailers_warns(tmp_path):

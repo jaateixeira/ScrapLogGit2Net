@@ -16,6 +16,9 @@ with --exclude-bots), sorted by e-mail:
                                     is used with another e-mail), 'email_case' (another
                                     e-mail differs only in case), both joined by '+', or empty
     bot                             why the identity is a bot (scraplog/bots.py), or empty
+    ai_agent                        the AI agent family of the identity (scraplog/ai_agents.py:
+                                    claude, copilot, ...), or empty. With --ai-agent-nodes,
+                                    name and email are the family's node (claude@ai-agent)
 
 Nothing is merged automatically; the column only suggests.
 """
@@ -28,7 +31,8 @@ from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple, Uni
 # (original name, original e-mail, name, e-mail) -> number of commits
 Identity = Tuple[str, str, str, str]
 
-COLUMNS = ("original_name", "original_email", "name", "email", "commits", "co_authored", "possible_duplicate", "bot")
+COLUMNS = ("original_name", "original_email", "name", "email", "commits", "co_authored", "possible_duplicate", "bot",
+           "ai_agent")
 
 # (original name, original e-mail, name, e-mail) -> why it is a bot, or None
 BotReason = Callable[[str, str, str, str], Optional[str]]
@@ -62,12 +66,14 @@ def possible_duplicates(identities: Iterable[Identity]) -> Dict[str, str]:
 
 def identity_rows(identity_commits: Mapping[Identity, int], bot_reason: Optional[BotReason] = None,
                   co_author_commits: Optional[Mapping[Identity, int]] = None) -> List[tuple]:
+    from scraplog.ai_agents import identity_family
     co_author_commits = co_author_commits or {}
     identities = list(dict.fromkeys([*identity_commits, *co_author_commits]))
     duplicates = possible_duplicates(identities)
     rows = [(on.strip(), oe, n.strip(), e, identity_commits.get((on, oe, n, e), 0),
              co_author_commits.get((on, oe, n, e), 0), duplicates.get(e, ""),
-             (bot_reason(on, oe, n, e) or "") if bot_reason else "")
+             (bot_reason(on, oe, n, e) or "") if bot_reason else "",
+             identity_family(on, oe, n, e) or "")
             for (on, oe, n, e) in identities]
     return sorted(rows, key=lambda row: (row[3], row[1], row[2], row[0]))
 

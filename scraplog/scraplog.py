@@ -24,6 +24,7 @@ from scraplog.mailmap import load_mailmap
 from scraplog.renames import apply_rename_following
 from scraplog.weights import WEIGHT_BY
 from scraplog.file_presets import CODE_EXTENSIONS
+from scraplog.ai_agents import identity_family
 from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 
 
@@ -135,6 +136,13 @@ def parse_arguments() -> argparse.Namespace:
                              "(Proper Name <proper@e.mail> <commit@e.mail>). The mapped e-mail is the "
                              "developer's node. Merges and possible duplicates are listed in "
                              "<output>.identities.csv")
+    parser.add_argument('--exclude-ai-agents', action='store_true',
+                        help='leave out AI coding agents (Claude, Copilot, Cursor, Codex, Devin, ...; rules in '
+                             'scraplog/ai_agents.py) as authors and, with --co-authors, as co-authors. AI agents '
+                             'are always listed in the ai_agent column of <output>.identities.csv')
+    parser.add_argument('--ai-agent-nodes', action='store_true',
+                        help='count each AI agent family as one developer: all its identities become the node '
+                             '<family>@ai-agent (e.g. claude@ai-agent). Agents are then kept with --exclude-bots')
     parser.add_argument('--keep-malformed-emails', action='store_true',
                         help="keep commits whose author e-mail cannot be parsed (no '@', or nothing before or "
                              "after it, e.g. 'name', '@name', 'name@'): the e-mail as written is the node, with "
@@ -202,6 +210,12 @@ def setup_processing_state(state: ProcessingState, args: argparse.Namespace) -> 
         print_info(f"Bot list {args.bots}: {len(state.bot_rules)} entries")
     state.exclude_bots = args.exclude_bots
     state.keep_malformed_emails = args.keep_malformed_emails
+    if args.exclude_ai_agents and args.ai_agent_nodes:
+        print_fatal_error("--exclude-ai-agents and --ai-agent-nodes cannot be used together",
+                          "Leave AI agents out (--exclude-ai-agents) or keep them as one node per agent (--ai-agent-nodes).")
+        sys.exit(1)
+    state.exclude_ai_agents = args.exclude_ai_agents
+    state.ai_agent_nodes = args.ai_agent_nodes
     state.follow_renames = args.follow_renames
     state.credit_co_authors = args.co_authors
     state.weight_by = args.weight_by
@@ -364,6 +378,33 @@ def report_bots(state: ProcessingState) -> None:
     console.print(table)
 
 
+def report_ai_agents(state: ProcessingState) -> None:
+    """Print the identities detected as AI agents and their commits (see scraplog/ai_agents.py)."""
+    rows = {}
+    for counter, role in ((state.identity_commits, "author"), (state.co_author_commits, "co-author")):
+        for identity, commits in counter.items():
+            family = identity_family(*identity)
+            if family:
+                key = (family, identity[1], role)
+                rows[key] = rows.get(key, 0) + commits
+    if not rows:
+        return
+    if state.exclude_ai_agents:
+        action = "excluded"
+    elif state.ai_agent_nodes:
+        action = "one node per agent"
+    else:
+        action = "kept as they are; see --exclude-ai-agents and --ai-agent-nodes"
+    table = Table(title=f"AI agents detected ({len({k[0] for k in rows})} agents, {action})")
+    table.add_column("Agent")
+    table.add_column("E-mail")
+    table.add_column("As")
+    table.add_column("Commits", justify="right")
+    for (family, email, role), commits in sorted(rows.items()):
+        table.add_row(family, email, role, str(commits))
+    console.print(table)
+
+
 def report_file_presets(state: ProcessingState) -> None:
     """Say how many file changes --exclude-agent-files and --exclude-hub-files left out."""
     if state.exclude_agent_files:
@@ -396,6 +437,7 @@ def main() -> None:
     check_weight_by_lines(state)
     report_file_presets(state)
     report_bots(state)
+    report_ai_agents(state)
     if state.credit_co_authors:
         report_co_authors(state)
     if state.follow_renames:
