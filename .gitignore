@@ -49,3 +49,8 @@ project-specific-analysis/AGL/**/*.IN
 
 # Color map, cloned by dependencies.sh from github.com/jaateixeira/business_firm_color_dictionary_json
 business_firm_color_dictionary_json/
+# Local secrets (never commit)
+secrets.env
+secrets.env~
+init_secrets.sh
+init_secrets.sh~
