@@ -561,6 +561,7 @@ If you use ScrapLogGit2Net in your research, please cite the software. GitHub's 
 - All versions (resolves to the latest release): [10.5281/zenodo.23964329](https://doi.org/10.5281/zenodo.23964329)
 - Release v1.0 ("alvarinho"): [10.5281/zenodo.23964330](https://doi.org/10.5281/zenodo.23964330)
 - Release v1.1 ("borba"): [10.5281/zenodo.24106482](https://doi.org/10.5281/zenodo.24106482)
+- Release v1.2 ("colares"): DOI assigned by Zenodo when the release is published
 
 The way ScrapLogGit2Net builds networks from git logs is described in:
 
@@ -579,7 +580,7 @@ Install the test dependencies first (`python -m pip install -e ".[test]"`), then
   ```
   They need two system tools that pip cannot install: `xmllint` (Debian/Ubuntu: `sudo apt install libxml2-utils`) and `unzip`. If one is missing, the scripts stop at the start with the install command. Each script exits with code 1 if any test case fails.
 
-As of November 2026 there are 476 unit tests in 43 files (473 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
+As of November 2026 there are 583 unit tests in 48 files (580 run, 3 are skipped because they describe planned network definitions, see [docs/planned-network-definitions.md](docs/planned-network-definitions.md)) and 29 acceptance test cases: 12 in `testScrapLog.sh`, 4 in `testScrapLogTemporalNetworks.sh`, 5 in `test_extension_filtering.sh`, 5 in `test_syntetic_data_msr2027.sh` (the synthetic example of the MSR 2027 paper, checked against hand-computed networks) and 3 in `test-nofi-2-nofo-transformer.sh`. The transformer's output is validated against a local copy of the GraphML schema, because graphml.graphdrawing.org is out of service.
 
 Both the unit tests and the four acceptance scripts run on GitHub Actions for every push and every pull request into `main` (see the badges at the top). See [tests/test_guide.md](tests/test_guide.md) for how to write new tests.
 

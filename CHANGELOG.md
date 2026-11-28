@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## v1.2-colares (2026-11-28)
 
-No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.1-borba. The files differ: every network file records the version and options, the temporal file has the layout of the other two types, and an edge-list CSV is written next to each network.
+No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.1-borba. Every new option is off by default. For scripts: a log that gives no network now ends with exit code 3, not 0 (see Fixes), and `<output>.identities.csv` has a new last column, `ai_agent`. The files differ: every network file records the version and options, the temporal file has the layout of the other two types, and an edge-list CSV is written next to each network.
 
 ### Fixes
 
 - **No crash when no commit is left.** An empty log, or one whose files are all filtered out (e.g. `-ie .py` on a log without Python files) or whose authors are all left out, crashed with `TypeError: object of type 'NoneType' has no len()`. scrapLog now stops with "The input did not led to the creation of a valid network".
-- **Exit code 3 for "no network".** A log that gives no network (no commit left, or no co-edits) now exits with code 3 (`EXIT_NO_NETWORK`, `scraplog/exit_codes.py`) instead of 1, so batch scripts can tell it from an error. Other errors still exit with 1.
+- **Exit code 3 for "no network".** A log that gives no network (no commit left, or no co-edits) now exits with code 3 (`EXIT_NO_NETWORK`, `scraplog/exit_codes.py`), so batch scripts can tell it from a success and from an error. v1.1-borba ended such runs with exit code 0; other errors now exit with 1.
 - **E-mails such as `@name` or `name@`** got no affiliation, and the export of the whole network failed. Their commits are now left out with a warning, like e-mails without `@`. The new **`--keep-malformed-emails`** keeps all such commits: the e-mail as written is the node, with the affiliation `unknown_by_ScrapLog`.
 
 - `scrapLog.py` writes the unweighted network once. It wrote the same file twice; the content is unchanged.
