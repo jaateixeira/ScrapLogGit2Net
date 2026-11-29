@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.2-colares (2026-11-28)
+## v1.2-colares (2026-11-29)
 
 No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.1-borba. Every new option is off by default. For scripts: a log that gives no network now ends with exit code 3, not 0 (see Fixes), and `<output>.identities.csv` has a new last column, `ai_agent`. The files differ: every network file records the version and options, the temporal file has the layout of the other two types, and an edge-list CSV is written next to each network.
 
@@ -48,7 +48,7 @@ No change to the networks themselves: the same log gives the same developers, ti
 
 ### Development
 
-- 389 unit tests. The GraphML schema checks fail instead of skipping when `xmllint` is missing, and the unit-test workflow installs it. `test-nofi-2-nofo-transformer.sh` exits with code 1 when a case fails (it exited 0), as the other acceptance scripts already did. The skipped ones (6, now 3) specify planned network definitions, now written down with their open questions in `docs/planned-network-definitions.md`. Tk (tkinter), needed by the nofi visualizer's file dialog, is listed with the system packages in `requirements.txt` and the README.
+- 583 unit tests. The GraphML schema checks fail instead of skipping when `xmllint` is missing, and the unit-test workflow installs it. `test-nofi-2-nofo-transformer.sh` exits with code 1 when a case fails (it exited 0), as the other acceptance scripts already did. The skipped ones (6, now 3) specify planned network definitions, now written down with their open questions in `docs/planned-network-definitions.md`. Tk (tkinter), needed by the nofi visualizer's file dialog, is listed with the system packages in `requirements.txt` and the README.
 - The transformer acceptance suite (`test-nofi-2-nofo-transformer.sh`) runs again, in CI too: it validates against a local copy of the GraphML 1.0 schema (`tests/acceptance-test-scripts/graphml-schema/`), because graphml.graphdrawing.org is out of service.
 
 ## v1.1-borba (2026-11-10)
