@@ -9,6 +9,10 @@
 - **Processing summary:** "Successfully processed blocks" counted commits excluded with `--exclude-ai-agents`. Processed commits are now counted directly, and the excluded AI-agent commits have their own line. Networks are unchanged.
 - **Temporal runs without co-edits** ended with exit code 0, wrote files for an empty network and stopped in the middle of the processing summary. They now exit with code 3 ("no network") and write no network files, like weighted and unweighted runs. For scripts: handle exit code 3 for temporal runs too.
 
+### Performance
+
+- scrapLog reads the log line by line instead of loading it whole, which lowers peak memory while parsing (536 MB to 412 MB for a 65 MB log). The parsed commits and the networks are still held in memory. Networks are unchanged.
+
 ## v1.2-colares (2026-11-29)
 
 No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.1-borba. Every new option is off by default. For scripts: a log that gives no network now ends with exit code 3, not 0 (see Fixes), and `<output>.identities.csv` has a new last column, `ai_agent`. The files differ: every network file records the version and options, the temporal file has the layout of the other two types, and an edge-list CSV is written next to each network.

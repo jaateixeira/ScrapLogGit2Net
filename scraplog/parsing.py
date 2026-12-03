@@ -8,7 +8,7 @@ import sys
 from datetime import datetime
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 from scraplog.core.models import ProcessingState, TimeStampedFileContribution
 from scraplog.core.types import Filename, DeveloperInfo, ChangeLogEntry
 from scraplog.utils.debugging import handle_step_completion, ask_yes_or_no_question
@@ -461,9 +461,7 @@ def process_changelog_file(state: ProcessingState, args: argparse.Namespace) -> 
 
     try:
         with open(work_file, 'r') as f:
-            lines = f.readlines()
-
-        process_file_lines(lines, state)
+            process_file_lines(f, state)  # line by line: the log is not loaded whole
 
         print_success(f"\n✓ Successfully processed {len(state.parsed_change_log_entries)} commits")
 
@@ -484,8 +482,9 @@ def process_changelog_file(state: ProcessingState, args: argparse.Namespace) -> 
         sys.exit(1)
 
 
-def process_file_lines(lines: List[str], state: ProcessingState) -> None:
-    """Process all lines from the input file."""
+def process_file_lines(lines: Iterable[str], state: ProcessingState) -> None:
+    """Process the lines of the input file, in order and in one pass (e.g. an open file).
+    Only the current commit block is held here; the parsed entries are kept in state."""
     current_block: List[str] = []
     commit_index = 0  # Add counter for commit order
 
