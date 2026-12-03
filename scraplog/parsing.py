@@ -22,6 +22,20 @@ from scraplog.coauthors import split_co_author_lines
 from scraplog.file_presets import is_agent_file, is_hub_file
 from scraplog.ai_agents import AI_AGENT_DOMAIN, agent_node_email, identity_family
 from scraplog.pipeline import save_processed_data
+from scraplog.networks.timestamps import is_git_timestamp
+
+# A header with an ISO date that the header patterns do not match (--date=iso-strict)
+ISO_DATE_HEADER = re.compile(r'^==.+;\d{4}-\d{2}-\d{2}T[^;]*==$')
+
+
+def stop_on_date_format(header: str) -> None:
+    """Exit: the commit date is not in git's default format. Leaving such commits out would
+    give a network with missing data, so no commit is skipped for its date."""
+    print_fatal_error(f"Unsupported commit date in header: {header.strip()}",
+                      "Dates must be in git's default format, e.g. 'Mon Jan 1 10:00:00 2024 +0000'. "
+                      'Make the log without --date (or with --date=default): '
+                      'git log --pretty=format:"==%an;%ae;%ad==" --name-only > <name>.IN')
+    sys.exit(1)
 
 def parse_time_name_email_affiliation(
         line: str,
@@ -37,46 +51,39 @@ def parse_time_name_email_affiliation(
     Returns:
         Tuple of (date_time, last_name, email, affiliation) or None if parsing fails
     """
-    try:
-        # Pattern to capture: ==Name;email;date_time timezone==
-        # The name might contain spaces, so we need to be careful
-        pattern = re.compile(r'^==(.+?);(.+?);(.+?)\s([+-]\d{4})==$')
-        match = pattern.search(line)
+    # Pattern to capture: ==Name;email;date_time timezone==
+    # The name might contain spaces, so we need to be careful
+    pattern = re.compile(r'^==(.+?);(.+?);(.+?)\s([+-]\d{4})==$')
+    match = pattern.search(line)
 
-        if not match:
-            # Try alternative patterns for exceptional cases
-            return parse_exceptional_format(line, state)
+    if not match:
+        # Try alternative patterns for exceptional cases
+        return parse_exceptional_format(line, state)
 
-        name, email, date_time_str, timezone = match.groups()
+    name, email, date_time_str, timezone = match.groups()
 
-        # Clean email
-        email = email.strip()
+    # Clean email
+    email = email.strip()
 
-        # Extract affiliation from email domain. None: the e-mail cannot be parsed (no '@', or
-        # nothing before or after it, e.g. '@name' or 'name@'). Such a commit is left out with a
-        # warning, unless --keep-malformed-emails keeps the e-mail as written as the developer's
-        # node, with an unknown affiliation. (Before, '@name' and 'name@' got no affiliation and
-        # stopped the export of the whole network.)
-        affiliation = extract_affiliation_from_email(email, state)
-        if affiliation is None or '@' not in email:
-            state.statistics.n_malformed_emails += 1
-            if not state.keep_malformed_emails:
-                console.print(f"WARNING: Invalid email format: {email!r} (commit left out; "
-                              f"--keep-malformed-emails keeps it)")
-                state.statistics.increment_validation_errors()
-                return None
-            affiliation = UNKNOWN_AFFILIATION
+    # Extract affiliation from email domain. None: the e-mail cannot be parsed (no '@', or
+    # nothing before or after it, e.g. '@name' or 'name@'). Such a commit is left out with a
+    # warning, unless --keep-malformed-emails keeps the e-mail as written as the developer's
+    # node, with an unknown affiliation. (Before, '@name' and 'name@' got no affiliation and
+    # stopped the export of the whole network.)
+    affiliation = extract_affiliation_from_email(email, state)
+    if affiliation is None or '@' not in email:
+        state.statistics.n_malformed_emails += 1
+        if not state.keep_malformed_emails:
+            console.print(f"WARNING: Invalid email format: {email!r} (commit left out; "
+                          f"--keep-malformed-emails keeps it)")
+            state.statistics.increment_validation_errors()
+            return None
+        affiliation = UNKNOWN_AFFILIATION
 
-        # Combine date_time with timezone for complete timestamp
-        full_timestamp = f"{date_time_str} {timezone}"
+    # Combine date_time with timezone for complete timestamp
+    full_timestamp = f"{date_time_str} {timezone}"
 
-        return (full_timestamp, name, email, affiliation)
-
-    except Exception as e:
-        if state.verbose_mode:
-            console.print(f"Error parsing line '{line}': {e}")
-        state.statistics.increment_validation_errors()
-        return None
+    return (full_timestamp, name, email, affiliation)
 
 
 def parse_exceptional_format(line: str, state: ProcessingState) -> Optional[Tuple[str, str, str, str]]:
@@ -86,48 +93,42 @@ def parse_exceptional_format(line: str, state: ProcessingState) -> Optional[Tupl
     Returns the same (date_time, name, email, affiliation) tuple as
     parse_time_name_email_affiliation, or None if no known format matches.
     """
-    try:
-        # Pattern 1: Name and email together before ;;
-        # ==Brad McConnell bmcconne@rackspace.com;;Tue Sep 20 06:50:27 2011 +0000==
-        # The email is the last whitespace-free token before ;; (names can have spaces)
-        pattern1 = re.compile(r'^==(.+)\s(\S+@\S+);;(.+?)\s([+-]\d{4})==$')
-        match1 = pattern1.search(line)
+    # Pattern 1: Name and email together before ;;
+    # ==Brad McConnell bmcconne@rackspace.com;;Tue Sep 20 06:50:27 2011 +0000==
+    # The email is the last whitespace-free token before ;; (names can have spaces)
+    pattern1 = re.compile(r'^==(.+)\s(\S+@\S+);;(.+?)\s([+-]\d{4})==$')
+    match1 = pattern1.search(line)
 
-        if match1:
-            name, email, date_str, timezone = match1.groups()
-            affiliation = extract_affiliation_from_email(email, state)
+    if match1:
+        name, email, date_str, timezone = match1.groups()
+        affiliation = extract_affiliation_from_email(email, state)
+        return f"{date_str} {timezone}", name, email, affiliation
+
+    # Pattern 2: Just email before ;;
+    # ==bmcconne@rackspace.com;;Tue Sep 20 06:50:27 2011 +0000==
+    pattern2 = re.compile(r'^==(.+?@.+?);;(.+?)\s([+-]\d{4})==$')
+    match2 = pattern2.search(line)
+
+    if match2:
+        email, date_str, timezone = match2.groups()
+        # Extract name from email
+        name = email.split('@')[0]
+        affiliation = extract_affiliation_from_email(email, state)
+        return f"{date_str} {timezone}", name, email, affiliation
+
+    # Pattern 3: Launchpad bot
+    # ==Launchpad;;Tue Sep 20 06:50:27 2011 +0000==
+    if "Launchpad" in line:
+        pattern3 = re.compile(r'^==(.+?);;(.+?)\s([+-]\d{4})==$')
+        match3 = pattern3.search(line)
+        if match3:
+            name, date_str, timezone = match3.groups()
+            email = "launchpad@bot.bot"
+            affiliation = "bot"
             return f"{date_str} {timezone}", name, email, affiliation
 
-        # Pattern 2: Just email before ;;
-        # ==bmcconne@rackspace.com;;Tue Sep 20 06:50:27 2011 +0000==
-        pattern2 = re.compile(r'^==(.+?@.+?);;(.+?)\s([+-]\d{4})==$')
-        match2 = pattern2.search(line)
-
-        if match2:
-            email, date_str, timezone = match2.groups()
-            # Extract name from email
-            name = email.split('@')[0]
-            affiliation = extract_affiliation_from_email(email, state)
-            return f"{date_str} {timezone}", name, email, affiliation
-
-        # Pattern 3: Launchpad bot
-        # ==Launchpad;;Tue Sep 20 06:50:27 2011 +0000==
-        if "Launchpad" in line:
-            pattern3 = re.compile(r'^==(.+?);;(.+?)\s([+-]\d{4})==$')
-            match3 = pattern3.search(line)
-            if match3:
-                name, date_str, timezone = match3.groups()
-                email = "launchpad@bot.bot"
-                affiliation = "bot"
-                return f"{date_str} {timezone}", name, email, affiliation
-
-        # If nothing matches, return None
-        return None
-
-    except Exception as e:
-        if state.verbose_mode:
-            console.print(f"Error parsing exceptional format: {e}")
-        return None
+    # If nothing matches, return None
+    return None
 
 
 def is_filtered_file(filename: str, state: ProcessingState) -> bool:
@@ -271,7 +272,7 @@ def process_commit_block(
 
     Returns:
         bool: True if the block was successfully processed, False if it was skipped
-              due to parsing errors, validation failures, or no changed files
+              due to an unreadable header, validation failures, or no changed files
 
     Side Effects:
         - Updates state.statistics with processing metrics
@@ -290,6 +291,7 @@ def process_commit_block(
     Notes:
         - Blocks without any files are skipped (returns False)
         - Failed header parsing results in skipped block and warning
+        - Any unexpected error stops scrapLog (SystemExit, code 1)
         - Files matching filter patterns (if enabled) are excluded
         - In strict validation mode, some errors may cause early exit
     """
@@ -321,12 +323,16 @@ def process_commit_block(
             console.print(f"{inspect(time_dev_info)}")
 
         if not time_dev_info:
+            if ISO_DATE_HEADER.search(first_line.strip()):
+                stop_on_date_format(first_line)
             print_warning(f"Could not parse commit header: {first_line[:50]}...")
             print_error(f"Could not get developer information from commit block {first_line}")
             state.statistics.increment_skipped_blocks()
             return False
 
         commit_time, dev_name, dev_email, dev_affiliation = time_dev_info
+        if not is_git_timestamp(commit_time):
+            stop_on_date_format(first_line)
 
         # Co-authored-by trailers (scraplog/coauthors.py): never file names; credited only
         # with --co-authors
@@ -405,13 +411,14 @@ def process_commit_block(
         return True
 
     except Exception as e:
-        console.print(f"ERROR processing commit block: {e}")
+        # Unexpected: stop. Skipping the commit would give a network with missing data.
+        # Commits left out on purpose (headers that cannot be read, filters) do not get here.
         if state.verbose_mode:
-            logger.debug(f"ERROR processing commit block:")
             logger.debug(f"{block=}")
-            console.print(traceback.format_exc(), style="bold red")
-        state.statistics.increment_skipped_blocks()
-        return False
+        console.print(traceback.format_exc(), style="bold red", markup=False)
+        print_fatal_error(f"Error processing commit {commit_index + 1} of the log: {first_line.strip()}",
+                          f"{type(e).__name__}: {e}")
+        sys.exit(1)
 
 
 def load_file_filter_file(state: ProcessingState, filter_file_path: Path) -> None:

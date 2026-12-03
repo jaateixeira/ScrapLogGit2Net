@@ -189,14 +189,15 @@ def extract_temporal_network_from_parsed_change_log_entries(
 
     Returns:
         Optional[TemporalGraph]: A temporal graph object if successful and data exists,
-            None if no data is available or processing fails.
+            None if no data is available.
 
     Notes:
         - The function will warn if time_resolution is not 1 second, as it is the
         default and only implementation so far
         - Very verbose or debug mode will print detailed processing information.
         - Returns None rather than an empty graph if no data is available to
-          distinguish between "no data" and "empty graph" states.
+          distinguish between "no data" and "empty graph" states. Errors are
+          logged and raised.
     """
 
     # Extract configuration from state
@@ -370,7 +371,7 @@ def extract_temporal_network_from_parsed_change_log_entries(
         if debug_mode:
             import traceback
             print_warning(f"Error details: {traceback.format_exc()}")
-        return None
+        raise  # a failure must not look like "no data" (None)
 
 
 def keep_pairs_by_coedit_count(coauthorship_network: TemporalMultiGraph, min_coedits: int = 1,

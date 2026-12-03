@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Commit dates not in git's default format** (e.g. a log made with `--date=iso`) crashed with `TypeError: object of type 'NoneType' has no len()`, and headers with `--date=iso-strict` dates were skipped. scrapLog now stops with exit code 1, naming the header and the expected format. Errors while building the temporal network are raised instead of being treated as "no data". Logs with default dates give the same networks.
+- **Unexpected errors while processing a commit** skipped the commit and let the run succeed, with data missing from the network. scrapLog now stops with exit code 1, naming the commit. Headers that cannot be read (e.g. malformed e-mails) are still left out and counted.
+
 ## v1.2-colares (2026-11-29)
 
 No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.1-borba. Every new option is off by default. For scripts: a log that gives no network now ends with exit code 3, not 0 (see Fixes), and `<output>.identities.csv` has a new last column, `ai_agent`. The files differ: every network file records the version and options, the temporal file has the layout of the other two types, and an edge-list CSV is written next to each network.
