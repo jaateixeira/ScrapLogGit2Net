@@ -127,13 +127,15 @@ def test_pandas_reads_the_edge_list(tmp_path):
 
 
 def test_filtered_developers_are_not_in_the_edge_list(tmp_path):
-    shutil.copy(TEST_DATA / "TensorFlow" / "tensorFlowGitLog-temporal-3-developers-6-commits-thee-files.IN",
+    shutil.copy(TEST_DATA / "TensorFlow" / "tensorFlowGitLog-temporal-10-developers-coediting-the-same-files.IN",
                 tmp_path / "t.IN")
-    (tmp_path / "filter.txt").write_text("jreiffers@google.com\n")
+    (tmp_path / "filter.txt").write_text("akuegel@google.com\n")
 
     scraplog(tmp_path, "-r", "t.IN", "-t", "inter_individual_graph_temporal", "-fe", "filter.txt")
 
-    assert "jreiffers@google.com" not in (tmp_path / "t.temporal.edges.csv").read_text()
+    edges = (tmp_path / "t.temporal.edges.csv").read_text()
+    assert "akuegel@google.com" not in edges
+    assert "klucke@google.com,ske@nvidia.com" in edges  # the other pairs stay
 
 
 def test_weights_of_the_co_edits_are_summed():

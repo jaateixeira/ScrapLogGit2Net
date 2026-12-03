@@ -90,6 +90,10 @@ def csv_rows(tmp_path):
 def test_scraplog_min_coedits(tmp_path, args, rows):
     result = run(tmp_path, *args)
 
+    if not rows:  # no pair left: no network, no files
+        assert result.returncode == 3, result.stdout + result.stderr
+        assert not (tmp_path / "t.temporal.edges.csv").exists()
+        return
     assert result.returncode == 0, result.stdout + result.stderr
     assert csv_rows(tmp_path) == rows
 

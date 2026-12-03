@@ -1,9 +1,6 @@
-import sys
 from difflib import SequenceMatcher
 from itertools import combinations
 from typing import Tuple
-
-from scraplog.utils.unified_console import console
 
 
 def find_similar_strings(strings: set[str], similarity_threshold: float = 0.8) -> set[Tuple[str, str, float]]:
@@ -15,12 +12,9 @@ def find_similar_strings(strings: set[str], similarity_threshold: float = 0.8) -
         similarity_threshold: Minimum similarity ratio (0.0 to 1.0), e.g., 0.8 for 80%
 
     Returns:
-        List of tuples (string1, string2, similarity_score) for pairs above threshold
+        Set of tuples (string1, string2, similarity_score) for pairs above threshold;
+        empty if there are none (also for fewer than two strings)
     """
-    if not strings:
-        console.print()
-        sys.exit()
-
     similar_pairs = []
 
     # Generate all unique pairs of strings

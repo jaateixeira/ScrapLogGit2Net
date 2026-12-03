@@ -128,9 +128,9 @@ def test_filtering_the_mapped_address_removes_every_alias(tmp_path):
 
     result = run_temporal(tmp_path, "--mailmap", "mailmap", "-fe", "filter.txt")
 
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert data_lines(tmp_path / "t.temporal.edges.csv")[1:] == []  # only Bob is left
-    assert [row.split(",")[3] for row in data_lines(tmp_path / "t.temporal.identities.csv")[1:]] == ["bob@b.org"]
+    # only Bob is left, so there is no tie: an alias that stayed would be linked to Bob
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert not (tmp_path / "t.temporal.edges.csv").exists()
 
 
 def test_filtering_an_alias_removes_only_its_commits(tmp_path):

@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from scraplog.exit_codes import EXIT_NO_NETWORK
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +35,19 @@ def test_scraplog_without_co_edits_exits_with_no_network(tmp_path):
 
     assert "input did not led to the creation of a valid network" in result.stdout
     assert result.returncode == EXIT_NO_NETWORK == 3
+
+
+@pytest.mark.parametrize("log, options", [
+    ("tensorFlowGitLog-3-commits-0-edges.IN", []),
+    ("tensorFlowGitLog-3-commits-1-edge.IN", ["--min-coedits", "99"]),  # every tie filtered out
+])
+def test_temporal_run_without_co_edits_exits_with_no_network(tmp_path, log, options):
+    result = run(tmp_path, "scraplog.scraplog", "-r", str(TEST_DATA / log),
+                 "-t", "inter_individual_graph_temporal", *options)
+
+    assert "input did not led to the creation of a valid network" in result.stdout
+    assert result.returncode == EXIT_NO_NETWORK
+    assert not list(tmp_path.glob("*.graphml.zip")) and not list(tmp_path.glob("*.csv"))
 
 
 def test_scraplog_output_name_without_graphml_exits_1(tmp_path):

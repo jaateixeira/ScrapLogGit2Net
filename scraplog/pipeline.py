@@ -4,13 +4,15 @@ The processing pipeline from parsed change log entries to networks.
 
 import os
 import pickle
+import sys
 from pathlib import Path
 from scraplog.networks.temporal import extract_coauthorship_temporal_network_from_parsed_change_log_entries
 from scraplog.networks.unweighted import extract_unweighted_from_weighted_network
 from scraplog.core.models import ProcessingState
 from scraplog.networks.weighted import extract_weighted_from_extracted_temporal_network
 from scraplog.utils.debugging import handle_step_completion, ask_yes_or_no_question
-from scraplog.utils.unified_console import console, inspect, print_info
+from scraplog.utils.unified_console import console, inspect, print_info, print_fatal_error
+from scraplog.exit_codes import EXIT_NO_NETWORK, NO_NETWORK_MESSAGE
 from scraplog.coediting import aggregate_files_and_contributors, apply_email_filtering, create_network_graph, extract_contributor_connections, get_unique_connections
 
 
@@ -51,6 +53,10 @@ def execute_data_processing_pipeline(state: ProcessingState) -> None:
     print_info(f"{dev_to_dev_temporal_graph=}")
     state.container_of_extracted_networks.coauthorship_temporal_network_with_time_attributes=dev_to_dev_temporal_graph
 
+    if state.network_type == 'inter_individual_graph_temporal' and not list(dev_to_dev_temporal_graph.temporal_edges()):
+        # As for the other two types, which stop at export: no tie, so no network file
+        print_fatal_error(NO_NETWORK_MESSAGE, "There are no co-edits between developers.")
+        sys.exit(EXIT_NO_NETWORK)
 
 
     #console.print(f"{state.map_files_to_their_contributors=}")

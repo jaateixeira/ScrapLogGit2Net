@@ -7,6 +7,7 @@
 - **Commit dates not in git's default format** (e.g. a log made with `--date=iso`) crashed with `TypeError: object of type 'NoneType' has no len()`, and headers with `--date=iso-strict` dates were skipped. scrapLog now stops with exit code 1, naming the header and the expected format. Errors while building the temporal network are raised instead of being treated as "no data". Logs with default dates give the same networks.
 - **Unexpected errors while processing a commit** skipped the commit and let the run succeed, with data missing from the network. scrapLog now stops with exit code 1, naming the commit. Headers that cannot be read (e.g. malformed e-mails) are still left out and counted.
 - **Processing summary:** "Successfully processed blocks" counted commits excluded with `--exclude-ai-agents`. Processed commits are now counted directly, and the excluded AI-agent commits have their own line. Networks are unchanged.
+- **Temporal runs without co-edits** ended with exit code 0, wrote files for an empty network and stopped in the middle of the processing summary. They now exit with code 3 ("no network") and write no network files, like weighted and unweighted runs. For scripts: handle exit code 3 for temporal runs too.
 
 ## v1.2-colares (2026-11-29)
 

@@ -88,6 +88,10 @@ def data_lines(path):
 def test_scraplog_ignores_hotspot_files(tmp_path, args, ignored, pairs):
     result = run(tmp_path, LOG, *args)
 
+    if not pairs:  # every shared file ignored: no network, no files
+        assert result.returncode == 3, result.stdout + result.stderr
+        assert not (tmp_path / "t.temporal.edges.csv").exists()
+        return
     assert result.returncode == 0, result.stdout + result.stderr
     assert data_lines(tmp_path / "t.temporal.ignored-files.csv") == ["file,developers,reason", *ignored]
     assert len(data_lines(tmp_path / "t.temporal.edges.csv")) - 1 == pairs
