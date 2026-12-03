@@ -408,6 +408,7 @@ def process_commit_block(
                     )
                 )
 
+        state.statistics.n_commits_processed += 1
         return True
 
     except Exception as e:

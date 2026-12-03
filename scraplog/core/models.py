@@ -105,6 +105,7 @@ class ProcessingStatistics:
     n_blocks_not_changing_code: int = 0
     n_changed_files: int = 0
     n_validation_errors: int = 0
+    n_commits_processed: int = 0  # commit blocks accepted into the change log
     n_skipped_blocks: int = 0
     n_commits_excluded_by_email_filter: int = 0  # commits by -fe emails, dropped on purpose
     n_commits_excluded_as_bots: int = 0  # commits by bots, dropped with --exclude-bots
