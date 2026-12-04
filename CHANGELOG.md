@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.3-Dão (2026-12-04)
+
+No change to the networks themselves: a log that v1.2-colares processed completely gives the same developers, ties, weights and times. For scripts: a temporal run without co-edits now ends with exit code 3 and writes no network files, and logs or options that were silently accepted or crashed now stop with exit code 1 (see Fixes).
 
 ### Fixes
 
@@ -13,6 +15,10 @@
 ### Performance
 
 - scrapLog reads the log line by line instead of loading it whole, which lowers peak memory while parsing (536 MB to 412 MB for a 65 MB log). The parsed commits and the networks are still held in memory. Networks are unchanged.
+
+### Tests
+
+- 603 unit tests.
 
 ## v1.2-colares (2026-11-29)
 

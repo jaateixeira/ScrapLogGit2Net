@@ -562,6 +562,7 @@ If you use ScrapLogGit2Net in your research, please cite the software. GitHub's 
 - Release v1.0 ("alvarinho"): [10.5281/zenodo.23964330](https://doi.org/10.5281/zenodo.23964330)
 - Release v1.1 ("borba"): [10.5281/zenodo.24106482](https://doi.org/10.5281/zenodo.24106482)
 - Release v1.2 ("colares"): [10.5281/zenodo.24651537](https://doi.org/10.5281/zenodo.24651537)
+- Release v1.3 ("Dão"): DOI assigned by Zenodo when the release is published
 
 The way ScrapLogGit2Net builds networks from git logs is described in:
 
