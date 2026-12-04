@@ -8,6 +8,7 @@
 - **Unexpected errors while processing a commit** skipped the commit and let the run succeed, with data missing from the network. scrapLog now stops with exit code 1, naming the commit. Headers that cannot be read (e.g. malformed e-mails) are still left out and counted.
 - **Processing summary:** "Successfully processed blocks" counted commits excluded with `--exclude-ai-agents`. Processed commits are now counted directly, and the excluded AI-agent commits have their own line. Networks are unchanged.
 - **Temporal runs without co-edits** ended with exit code 0, wrote files for an empty network and stopped in the middle of the processing summary. They now exit with code 3 ("no network") and write no network files, like weighted and unweighted runs. For scripts: handle exit code 3 for temporal runs too.
+- **A missing `-a` config file** gave a warning, built the network and then crashed with a `FileNotFoundError` traceback. scrapLog now stops at once with exit code 1, naming the file.
 
 ### Performance
 

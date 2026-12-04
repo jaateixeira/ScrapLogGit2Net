@@ -35,9 +35,10 @@ def load_email_aggregation_config(config_file: str) -> EmailAggregationConfig:
 
         return config
 
-    except FileNotFoundError:
-        console.print(f"Warning: Email aggregation config file not found: {config_file}")
-        return {}
+    except FileNotFoundError as e:
+        # Fatal, as for -fe: without the config the affiliations would not be the ones asked for
+        print_fatal_error(f"Could not read email aggregation config file {config_file}", str(e))
+        sys.exit(1)
     except json.JSONDecodeError as e:
         console.print(f"Error: Invalid JSON in config file {config_file}: {e}")
         sys.exit(1)

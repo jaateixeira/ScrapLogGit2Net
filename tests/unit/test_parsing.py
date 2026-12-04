@@ -82,12 +82,12 @@ def test_load_email_aggregation_config_valid():
 
 # Test 4: load_email_aggregation_config - file not found
 def test_load_email_aggregation_config_not_found(capsys):
-    """Test loading non-existent config file."""
-    config = load_email_aggregation_config("non_existent_file.json")
-    captured = capsys.readouterr()
+    """A non-existent config file stops the program."""
+    with pytest.raises(SystemExit) as stop:
+        load_email_aggregation_config("non_existent_file.json")
 
-    assert config == {}
-    assert "Warning: Email aggregation config file not found" in captured.out
+    assert stop.value.code == 1
+    assert "Could not read email aggregation config file" in capsys.readouterr().out
 
 
 # Test 5: load_email_aggregation_config - invalid JSON

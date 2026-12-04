@@ -50,6 +50,16 @@ def test_temporal_run_without_co_edits_exits_with_no_network(tmp_path, log, opti
     assert not list(tmp_path.glob("*.graphml.zip")) and not list(tmp_path.glob("*.csv"))
 
 
+def test_scraplog_missing_aggregation_config_stops_before_processing(tmp_path):
+    result = run(tmp_path, "scraplog.scraplog", "-r", str(TEST_DATA / "tensorFlowGitLog-3-commits-1-edge.IN"),
+                 "-a", "no-such-file.json")
+
+    assert result.returncode == 1
+    assert "Could not read email aggregation config file" in result.stdout
+    assert "Traceback" not in result.stdout + result.stderr
+    assert "Aggregating data" not in result.stdout  # stopped before any network was built
+
+
 def test_scraplog_output_name_without_graphml_exits_1(tmp_path):
     result = run(tmp_path, "scraplog.scraplog", "-r", str(TEST_DATA / "tensorFlowGitLog-3-commits-1-edge.IN"),
                  "-o", "out.txt")
