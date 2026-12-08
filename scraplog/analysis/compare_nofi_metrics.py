@@ -21,6 +21,8 @@ Usage:
     python graphml_metrics_plotter.py *.graphml --save-plot metrics_comparison.png
 """
 
+from rich.markup import escape
+from scraplog.analysis.labels import distinct_file_labels, shorten_labels
 import argparse
 
 from scraplog import version_text
@@ -262,12 +264,7 @@ def create_comparison_plot(data, output_dir=".", save_path=None, dpi=100):
     n_files = len(filenames)
 
     # Truncate long filenames for display
-    display_names = []
-    for name in filenames:
-        if len(name) > 20:
-            display_names.append(name[:17] + "...")
-        else:
-            display_names.append(name)
+    display_names = shorten_labels(filenames)
 
     # Create figure with multiple subplots
     fig = plt.figure(figsize=(16, 12))
@@ -487,7 +484,7 @@ def create_rich_metrics_table(data):
 
         table.add_row(
             str(i + 1),
-            data['filenames'][i][:25],
+            escape(data['filenames'][i][:25]),
             f"[{node_color}]{data['num_nodes'][i]:,}[/{node_color}]",
             f"[{edge_color}]{data['num_edges'][i]:,}[/{edge_color}]",
             f"[{isolate_color}]{data['num_isolates'][i]:,}[/{isolate_color}]",
@@ -608,11 +605,12 @@ def main():
             filename=""
         )
 
-        for filepath in valid_files:
+        for filepath, label in zip(valid_files, distinct_file_labels(valid_files)):
             filename = os.path.basename(filepath)
             progress.update(task, filename=filename[:20] + "..." if len(filename) > 20 else filename)
 
-            graph, filename, error = read_graphml_file(filepath)
+            graph, _, error = read_graphml_file(filepath)
+            filename = label
 
             if graph is not None:
                 if args.verbose:
