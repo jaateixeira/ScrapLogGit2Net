@@ -12,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 from scraplog.core.models import ProcessingState
+from rich.markup import escape
 from scraplog.utils.unified_console import console, Table, print_info, print_tip, print_fatal_error, print_warning
 from scraplog.identity import load_email_aggregation_config, load_email_filter_file
 from scraplog.output import export_results
@@ -35,7 +36,7 @@ def print_exit_info(start_time: float) -> None:
     table.add_column("Metric", style="cyan")
     table.add_column("Value", style="magenta")
     table.add_row("Total execution time", f"{execution_time:.2f} seconds")
-    table.add_row("Script arguments", str(sys.argv[1:]))
+    table.add_row("Script arguments", escape(str(sys.argv[1:])))
     console.print(table)
 
 
@@ -322,7 +323,7 @@ def report_ignored_hotspot_files(ignored) -> None:
     table.add_column("Developers", justify="right")
     table.add_column("Reason")
     for file, developers, reason in ignored:
-        table.add_row(file, str(developers), reason)
+        table.add_row(escape(file), str(developers), escape(reason))
     console.print(table)
 
 
@@ -374,7 +375,7 @@ def report_bots(state: ProcessingState) -> None:
     table.add_column("Commits", justify="right")
     table.add_column("Reason")
     for (email, reason), commits in sorted(commits_by_bot.items()):
-        table.add_row(email, str(commits), reason)
+        table.add_row(escape(email), str(commits), escape(reason))
     console.print(table)
 
 
@@ -401,7 +402,7 @@ def report_ai_agents(state: ProcessingState) -> None:
     table.add_column("As")
     table.add_column("Commits", justify="right")
     for (family, email, role), commits in sorted(rows.items()):
-        table.add_row(family, email, role, str(commits))
+        table.add_row(escape(family), escape(email), role, str(commits))
     console.print(table)
 
 
