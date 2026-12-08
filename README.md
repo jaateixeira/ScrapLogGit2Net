@@ -478,7 +478,8 @@ options:
   -o, --output-file OUTPUT_FILE
                         creates a network/graph graphml file with the given name
   -v, --verbose         Increase verbosity level (use -v, -vv, or -vvv)
-  -d, --debug           Enable debug output
+  -d, --debug           Interactive debug mode: after each step, ask on the terminal whether to inspect the processing
+                        state and whether to continue (no ends the run). Do not use it in scripts
   -st, --strict         strict validation mode - fail on validation errors
 ```
 

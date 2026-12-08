@@ -157,7 +157,10 @@ def parse_arguments() -> argparse.Namespace:
         default=0,
         help='Increase verbosity level (use -v, -vv, or -vvv)'
     )
-    parser.add_argument('-d', '--debug', action='store_true', help='Enable debug output')
+    parser.add_argument('-d', '--debug', action='store_true',
+                        help='Interactive debug mode: after each step, ask on the terminal whether to inspect '
+                             'the processing state and whether to continue (no ends the run). '
+                             'Do not use it in scripts')
     parser.add_argument('-st', '--strict', action='store_true',
                         help="strict validation mode - fail on validation errors")
 
