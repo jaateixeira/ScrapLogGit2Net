@@ -155,3 +155,13 @@ def test_invalid_bots_file_stops(tmp_path):
     assert result.returncode == 1
     assert "Cannot read --bots" in result.stdout + result.stderr
     assert not Path(f"{base}.graphML").exists()
+
+
+def test_bot_table_shows_the_full_address_and_reason(tmp_path):
+    # Rich reads "[bot]" as markup unless it is escaped; the table must show it as written.
+    result, _ = run(tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert BOT_EMAIL in result.stdout
+    bot_rows = [line for line in result.stdout.splitlines() if BOT_EMAIL in line and "│" in line]
+    assert bot_rows and "[bot]" in bot_rows[0].split(BOT_EMAIL, 1)[1]

@@ -21,6 +21,8 @@ Usage:
     python graphml_metrics_plotter.py *.graphml --save-plot metrics_comparison.png
 """
 
+from rich.markup import escape
+from scraplog.analysis.labels import distinct_file_labels, shorten_labels
 import argparse
 
 from scraplog import version_text
@@ -229,12 +231,7 @@ def create_comparison_plot(data, output_dir=".", save_path=None, dpi=100):
     n_files = len(filenames)
 
     # Truncate long filenames for display
-    display_names = []
-    for name in filenames:
-        if len(name) > 20:
-            display_names.append(name[:17] + "...")
-        else:
-            display_names.append(name)
+    display_names = shorten_labels(filenames)
 
     # Create figure with multiple subplots
     fig = plt.figure(figsize=(16, 12))
@@ -436,7 +433,7 @@ def print_metrics_summary(data):
     for i in range(len(data['filenames'])):
         row = [
             str(i + 1),
-            data['filenames'][i][:25],
+            escape(data['filenames'][i][:25]),
             f"{data['num_nodes'][i]:,}",
             f"{data['num_edges'][i]:,}",
             f"{data['num_isolates'][i]:,}",
@@ -492,8 +489,9 @@ def main():
     files_data = []
     failed_files = []
 
-    for filepath in valid_files:
-        graph, filename = read_graphml_file(filepath, args.verbose)
+    for filepath, label in zip(valid_files, distinct_file_labels(valid_files)):
+        graph, _ = read_graphml_file(filepath, args.verbose)
+        filename = label
 
         if graph is not None:
             metrics = calculate_metrics(graph)

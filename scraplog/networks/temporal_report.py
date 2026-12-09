@@ -16,6 +16,29 @@ from datetime import datetime
 
 
 
+def temporal_graph_counts(tnet: tx.TemporalMultiGraph) -> tuple[int, int, int]:
+    """
+    Count the nodes, time-stamped edges and distinct node pairs of a temporal graph.
+
+    ``tnet.number_of_nodes()`` and ``tnet.number_of_edges()`` return one value per snapshot,
+    and the edge count includes every time-stamped instance, so neither gives the number of
+    distinct pairs. This function counts over all snapshots.
+
+    Returns:
+        (nodes, time_stamped_edges, distinct_pairs)
+    """
+    nodes: set = set()
+    pairs: set = set()
+    time_stamped = 0
+    for u, v, *_ in tnet.temporal_edges(data=True):
+        time_stamped += 1
+        pairs.add(frozenset((u, v)))
+        nodes.update((u, v))
+    for snapshot in tnet:
+        nodes.update(snapshot.nodes())
+    return len(nodes), time_stamped, len(pairs)
+
+
 def print_temporal_graph_stats(tnet: tx.TemporalMultiGraph, graph_name="Temporal Graph", time_attr="time"):
     """
     Print 8 basic statistics from a TemporalMultiGraph using utils functions.
@@ -42,15 +65,11 @@ def print_temporal_graph_stats(tnet: tx.TemporalMultiGraph, graph_name="Temporal
     n_snapshots = len(tnet)
     #table.add_row("Snapshots", str(n_snapshots), "Number of graph snapshots in memory")
 
-    # --- 2. Unique Nodes ---
-    total_nodes_unique = tnet.number_of_nodes()
+    # --- 2-3. Nodes, time-stamped edges and distinct pairs (counted over all snapshots) ---
+    total_nodes_unique, total_time_stamped, total_pairs = temporal_graph_counts(tnet)
     table.add_row("Unique Nodes", str(total_nodes_unique), "Nodes appearing in any snapshot")
-
-    # --- 3. Unique Edges (across all time, counting each temporal occurrence as one?) ---
-    # `tnet.number_of_edges()` counts each edge *once*, even if it exists in multiple snapshots.
-    # To get total *temporal* edges (each time-stamped edge instance), you'd need to sum over snapshots.
-    total_edges_unique = tnet.number_of_edges() # This counts unique (u,v) pairs across all time
-    table.add_row("Unique Edges (Pairs)", str(total_edges_unique), "Unique node pairs connected at any time")
+    table.add_row("Time-stamped Edges", str(total_time_stamped), "Edge instances, each with its own time")
+    table.add_row("Distinct Pairs", str(total_pairs), "Node pairs connected at least once")
 
 
     # --- 6. True Time Span (from edge attributes) ---

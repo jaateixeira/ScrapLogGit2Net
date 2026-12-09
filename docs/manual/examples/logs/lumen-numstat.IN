@@ -1,0 +1,78 @@
+==Nightly Build;nightly@acme.example;Fri Mar 27 03:00:00 2026 +0200==
+1	0	CHANGELOG.md
+1	0	README.md
+
+==Femi Fashola;femi@gmail.com;Wed Mar 25 13:00:00 2026 +0000==
+3	0	src/core.py
+4	0	tests/test_core.py
+
+==Ben Brandt;ben@acme.example;Fri Mar 20 10:00:00 2026 +0200==
+8	0	CHANGELOG.md
+3	0	README.md
+ create mode 100644 CHANGELOG.md
+
+==Hana Ivers;hana@acme.example;Mon Mar 16 15:00:00 2026 +0100==
+4	2	tools/solo_helper.py
+
+==Elena Estrada;elena@cobalt.example;Tue Mar 10 16:00:00 2026 +0000==
+5	0	docs/guide.md
+
+==Dmitri Dvorak;dmitri@borealis.example;Thu Mar 5 11:00:00 2026 +0100==
+6	0	src/storage.py
+
+==Carla Costa;carla@borealis.example;Mon Mar 2 10:00:00 2026 -0500==
+0	0	src/{io.py => storage.py}
+ rename src/{io.py => storage.py} (100%)
+
+==Alice Archer;alice.archer@gmail.com;Tue Feb 24 09:00:00 2026 +0200==
+5	3	src/core.py
+
+==Ben Brandt;ben@acme.example;Wed Feb 18 10:00:00 2026 +0200==
+3	0	src/cli.py
+4	1	src/io.py
+
+==Hana Ivers;hana@acme.example;Thu Feb 12 15:00:00 2026 +0100==
+18	0	tools/solo_helper.py
+ create mode 100644 tools/solo_helper.py
+
+==Gus Hollis;gus@cobalt.example;Tue Feb 10 09:30:00 2026 +0200==
+2	0	README.md
+12	2	src/core.py
+
+==Femi Fashola;femi@gmail.com;Wed Feb 4 13:00:00 2026 +0000==
+3	0	docs/guide.md
+2	0	src/cli.py
+
+==dependabot[bot];49699333+dependabot[bot]@users.noreply.github.com;Mon Feb 2 09:00:00 2026 +0200==
+1	0	README.md
+5	0	requirements.txt
+ create mode 100644 requirements.txt
+
+==Alice Archer;alice@acme.example;Mon Jan 26 10:00:00 2026 +0200==
+3	1	src/cli.py
+
+==Elena Estrada;elena@cobalt.example;Tue Jan 20 16:20:00 2026 +0000==
+4	0	README.md
+25	0	src/cli.py
+ create mode 100644 src/cli.py
+
+==Dmitri Dvorak;dmitri@borealis.example;Wed Jan 14 11:00:00 2026 +0100==
+12	0	docs/guide.md
+5	0	src/io.py
+ create mode 100644 docs/guide.md
+
+==Carla Costa;carla@borealis.example;Mon Jan 12 14:00:00 2026 -0500==
+4	0	src/core.py
+30	0	src/io.py
+ create mode 100644 src/io.py
+
+==Ben Brandt;ben@acme.example;Wed Jan 7 10:30:00 2026 +0200==
+6	0	src/core.py
+15	0	tests/test_core.py
+ create mode 100644 tests/test_core.py
+
+==Alice Archer;alice@acme.example;Mon Jan 5 09:00:00 2026 +0200==
+10	0	README.md
+20	0	src/core.py
+ create mode 100644 README.md
+ create mode 100644 src/core.py

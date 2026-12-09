@@ -1,0 +1,10 @@
+# LaTeX build files (the PDF itself is committed)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.xdv

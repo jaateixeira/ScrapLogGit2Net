@@ -965,6 +965,12 @@ def main():
             console.print("\n\t 🏀 Got a clean list of branches (release branches?) 😀")
             console.print(f"\t release_branches = {release_branches}")
 
+            if not release_branches:
+                console.print(f"[bold red]Error:[/bold red] no remote branches found in {input_dir_path} "
+                              "('git branch -r' lists none). This command reads the remote branches of a clone: "
+                              "run it on a repository cloned with 'git clone', or fetch its branches first.")
+                sys.exit(1)
+
 
             "Prints the releases info on first and last commit date"
             #for release in release_branches:

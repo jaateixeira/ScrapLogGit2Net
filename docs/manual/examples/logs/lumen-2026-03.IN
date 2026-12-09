@@ -1,0 +1,23 @@
+==Nightly Build;nightly@acme.example;Fri Mar 27 03:00:00 2026 +0200==
+CHANGELOG.md
+README.md
+
+==Femi Fashola;femi@gmail.com;Wed Mar 25 13:00:00 2026 +0000==
+src/core.py
+tests/test_core.py
+
+==Ben Brandt;ben@acme.example;Fri Mar 20 10:00:00 2026 +0200==
+CHANGELOG.md
+README.md
+
+==Hana Ivers;hana@acme.example;Mon Mar 16 15:00:00 2026 +0100==
+tools/solo_helper.py
+
+==Elena Estrada;elena@cobalt.example;Tue Mar 10 16:00:00 2026 +0000==
+docs/guide.md
+
+==Dmitri Dvorak;dmitri@borealis.example;Thu Mar 5 11:00:00 2026 +0100==
+src/storage.py
+
+==Carla Costa;carla@borealis.example;Mon Mar 2 10:00:00 2026 -0500==
+src/storage.py
