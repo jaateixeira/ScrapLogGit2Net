@@ -1,0 +1,68 @@
+==Nightly Build;nightly@acme.example;Fri Mar 27 03:00:00 2026 +0200==
+M	CHANGELOG.md
+M	README.md
+
+==Femi Fashola;femi@gmail.com;Wed Mar 25 13:00:00 2026 +0000==
+M	src/core.py
+M	tests/test_core.py
+
+==Ben Brandt;ben@acme.example;Fri Mar 20 10:00:00 2026 +0200==
+A	CHANGELOG.md
+M	README.md
+
+==Hana Ivers;hana@acme.example;Mon Mar 16 15:00:00 2026 +0100==
+M	tools/solo_helper.py
+
+==Elena Estrada;elena@cobalt.example;Tue Mar 10 16:00:00 2026 +0000==
+M	docs/guide.md
+
+==Dmitri Dvorak;dmitri@borealis.example;Thu Mar 5 11:00:00 2026 +0100==
+M	src/storage.py
+
+==Carla Costa;carla@borealis.example;Mon Mar 2 10:00:00 2026 -0500==
+R100	src/io.py	src/storage.py
+
+==Alice Archer;alice.archer@gmail.com;Tue Feb 24 09:00:00 2026 +0200==
+M	src/core.py
+
+==Ben Brandt;ben@acme.example;Wed Feb 18 10:00:00 2026 +0200==
+M	src/cli.py
+M	src/io.py
+
+==Hana Ivers;hana@acme.example;Thu Feb 12 15:00:00 2026 +0100==
+A	tools/solo_helper.py
+
+==Gus Hollis;gus@cobalt.example;Tue Feb 10 09:30:00 2026 +0200==
+M	README.md
+M	src/core.py
+
+==Femi Fashola;femi@gmail.com;Wed Feb 4 13:00:00 2026 +0000==
+M	docs/guide.md
+M	src/cli.py
+
+==dependabot[bot];49699333+dependabot[bot]@users.noreply.github.com;Mon Feb 2 09:00:00 2026 +0200==
+M	README.md
+A	requirements.txt
+
+==Alice Archer;alice@acme.example;Mon Jan 26 10:00:00 2026 +0200==
+M	src/cli.py
+
+==Elena Estrada;elena@cobalt.example;Tue Jan 20 16:20:00 2026 +0000==
+M	README.md
+A	src/cli.py
+
+==Dmitri Dvorak;dmitri@borealis.example;Wed Jan 14 11:00:00 2026 +0100==
+A	docs/guide.md
+M	src/io.py
+
+==Carla Costa;carla@borealis.example;Mon Jan 12 14:00:00 2026 -0500==
+M	src/core.py
+A	src/io.py
+
+==Ben Brandt;ben@acme.example;Wed Jan 7 10:30:00 2026 +0200==
+M	src/core.py
+A	tests/test_core.py
+
+==Alice Archer;alice@acme.example;Mon Jan 5 09:00:00 2026 +0200==
+A	README.md
+A	src/core.py

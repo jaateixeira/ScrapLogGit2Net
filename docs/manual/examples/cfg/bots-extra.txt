@@ -1,0 +1,2 @@
+# nightly docs account
+nightly@acme.example

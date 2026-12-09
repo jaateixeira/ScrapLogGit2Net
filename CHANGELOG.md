@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.3-Dão (checked on the 43 scenarios of the manual).
+
+### Documentation
+
+- **User manual** in `docs/manual/` (LaTeX source, IBM Plex fonts, PDF): installation, data model, quick start, every option of the eleven commands, worked examples on a synthetic project with figures, reading the outputs with literature, troubleshooting, and how to cite. The synthetic logs and the scripts that rebuild the examples, check every network independently and draw the figures are in `docs/manual/examples/`.
+
+### Fixes
+
+- **Console statistics of temporal networks:** the row "Unique Edges (Pairs)" counted time-stamped edges and printed them as a list (`[45]` for a network of 32 pairs). The table now has two rows, "Time-stamped Edges" and "Distinct Pairs".
+- **Bracketed text in console tables:** the bot, AI-agent and hotspot tables hid `[bot]` and other bracketed text (e.g. `pages/[slug].tsx`), which Rich read as markup. It is now shown as written.
+- **`-d` help text** said "Enable debug output"; it now says that debug mode asks y/n questions after each step and should not be used in scripts.
+- **`scrap-repo-repositories-logs`** crashed with `IndexError` on a repository without remote branches. It now says so and exits with code 1.
+- **`compare-nofi-sets` and `compare-nofi-metrics`** drew networks whose file names were equal (or became equal when shortened) as one bar on top of the other. Clashing names now get their parent folders, and shortened names that still clash are numbered.
+- **Citation of the 2015 JISA article:** `CITATION.cff`, the README and two docs gave pages 1-27; Crossref records it as volume 6, issue 1, article 14.
+
+### Tests
+
+- 620 unit tests.
+
 ## v1.3-Dão (2026-12-04)
 
 No change to the networks themselves: a log that v1.2-colares processed completely gives the same developers, ties, weights and times. For scripts: a temporal run without co-edits now ends with exit code 3 and writes no network files, and logs or options that were silently accepted or crashed now stop with exit code 1 (see Fixes).

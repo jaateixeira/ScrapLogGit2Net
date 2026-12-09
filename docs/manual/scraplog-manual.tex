@@ -1,0 +1,1092 @@
+% ScrapLogGit2Net User Manual
+% Build with LuaLaTeX:  make  (or: latexmk -lualatex scraplog-manual.tex)
+% Fonts: IBM Plex Sans and IBM Plex Mono (in TeX Live/MacTeX as the "plex" package,
+% or installed as system fonts). Without them the manual falls back to Latin Modern.
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- page and fonts
+\usepackage[a4paper,top=2.6cm,bottom=2.8cm,left=2.6cm,right=2.6cm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+% The desktop fonts (TeX Live/MacTeX, IBM's release) name the semibold faces "SemiBold";
+% the web-font builds call them "SmBld". Try both, then fall back to Bold.
+\newcommand{\pickfont}[3]{\IfFontExistsTF{#2}{\def#1{#2}}{\IfFontExistsTF{#3}{\def#1{#3}}{\def#1{}}}}
+\IfFontExistsTF{IBM Plex Sans}{%
+  \pickfont\plexsb{IBM Plex Sans SemiBold}{IBM Plex Sans SmBld}%
+  \pickfont\plexsbi{IBM Plex Sans SemiBold Italic}{IBM Plex Sans SmBld Italic}%
+  \ifx\plexsb\empty\def\plexsb{IBM Plex Sans Bold}\fi
+  \ifx\plexsbi\empty\def\plexsbi{IBM Plex Sans Bold Italic}\fi
+  \setmainfont{IBM Plex Sans}[BoldFont=\plexsb, BoldItalicFont=\plexsbi, Ligatures=TeX]
+  \setsansfont{IBM Plex Sans}[BoldFont=\plexsb, BoldItalicFont=\plexsbi]
+  \IfFontExistsTF{IBM Plex Sans Light}{\newfontfamily\lightfont{IBM Plex Sans Light}}{\newcommand\lightfont{}}
+}{%
+  \PackageWarning{scraplog-manual}{IBM Plex Sans not found; using Latin Modern Sans}%
+  \setmainfont{Latin Modern Sans}\newcommand\lightfont{}%
+}
+\IfFontExistsTF{IBM Plex Mono}{%
+  \pickfont\plexmonosb{IBM Plex Mono SemiBold}{IBM Plex Mono SmBld}%
+  \ifx\plexmonosb\empty\def\plexmonosb{IBM Plex Mono Bold}\fi
+  \setmonofont{IBM Plex Mono}[Scale=MatchLowercase, BoldFont=\plexmonosb]
+}{%
+  \PackageWarning{scraplog-manual}{IBM Plex Mono not found; using Latin Modern Mono}%
+}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage[parfill]{parskip}
+\usepackage{ragged2e}
+\setlength{\emergencystretch}{2em}
+\linespread{1.08}
+\frenchspacing
+
+% ---------------------------------------------------------------- colours
+\usepackage[table]{xcolor}
+\definecolor{accent}{HTML}{0F62FE}   % IBM blue 60
+\definecolor{ink}{HTML}{161616}
+\definecolor{muted}{HTML}{6F6F6F}
+\definecolor{codebg}{HTML}{F4F4F4}
+\definecolor{fixgreen}{HTML}{198038}
+\color{ink}
+
+% ---------------------------------------------------------------- headings, header and footer
+\usepackage{titlesec}
+\titleformat{\section}{\LARGE\bfseries\color{ink}}{\textcolor{accent}{\thesection}}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\textcolor{accent}{\thesubsection}}{0.7em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus .5ex}{1.0ex}
+\titlespacing*{\subsection}{0pt}{1.8ex plus .4ex}{0.6ex}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}ScrapLogGit2Net User Manual}
+\fancyhead[R]{\small\color{muted}v1.3-Dão}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ---------------------------------------------------------------- tables, figures, lists
+\usepackage{longtable,booktabs,array,calc}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\small\renewcommand{\arraystretch}{1.25}}
+\setlength{\LTpre}{0.6em}\setlength{\LTpost}{0.6em}
+\usepackage{graphicx}
+\setkeys{Gin}{keepaspectratio}
+\usepackage[font=small,labelfont={bf,color=accent},justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=0.25em,topsep=0.3em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0.2em}\setlength{\parskip}{0pt}}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% ---------------------------------------------------------------- code
+\usepackage{fvextra}
+\DefineVerbatimEnvironment{code}{Verbatim}{%
+  breaklines, breakafter={/,}, fontsize=\small,
+  frame=leftline, framerule=2.5pt, rulecolor=\color{accent}, framesep=9pt, xleftmargin=3pt,
+  breaksymbolleft={\tiny\color{muted}\ensuremath{\hookrightarrow}}}
+\usepackage{upquote}
+
+% ---------------------------------------------------------------- boxes and marks
+\usepackage[most]{tcolorbox}
+\newtcolorbox{infobox}{enhanced, breakable, colback=accent!5, colframe=accent, boxrule=0pt,
+  leftrule=3pt, arc=0pt, left=10pt, right=10pt, top=6pt, bottom=6pt, before skip=0.8em, after skip=0.8em}
+\renewenvironment{quote}{\begin{infobox}}{\end{infobox}}
+% Marks passages about behaviour that was corrected after release v1.3-Dão.
+\newcommand{\fixed}{{\color{fixgreen}\bfseries\small Fixed after v1.3-Dão:}}
+
+% ---------------------------------------------------------------- references and links
+\usepackage[authoryear,round]{natbib}
+\setlength{\bibsep}{0.5em}
+\newcommand{\manualbibliography}{%
+  \begingroup\renewcommand{\bibsection}{}\small
+  \nocite{*}\bibliographystyle{plainnat}\bibliography{references}\endgroup}
+\usepackage{xurl}
+\usepackage[hidelinks=false]{hyperref}
+\hypersetup{colorlinks=true, linkcolor=accent, citecolor=accent, urlcolor=accent,
+  pdftitle={ScrapLogGit2Net User Manual (v1.3-Dão)},
+  pdfauthor={José Apolinário Teixeira},
+  pdfsubject={User manual of ScrapLogGit2Net, version 1.3-Dão},
+  pdfkeywords={co-editing networks, git, mining software repositories, social network analysis}}
+\usepackage{bookmark}
+\setcounter{tocdepth}{2}
+
+% ---------------------------------------------------------------- the pipeline diagram
+\newcommand{\pipelinefigure}{%
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small, node distance=6mm and 9mm,
+  box/.style={draw=ink, line width=0.7pt, rounded corners=3pt, align=center,
+              minimum width=29mm, minimum height=12mm, inner sep=4pt, fill=white},
+  tool/.style={box, fill=accent!8, draw=accent},
+  note/.style={font=\scriptsize\color{muted}},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=0.7pt, draw=ink}]
+  \node[box]                          (log)  {Raw git log\\[-1pt]{\scriptsize\color{muted}\ttfamily lumen.IN}};
+  \node[tool, right=of log]           (scr)  {\ttfamily scrapLog\\[-1pt]{\scriptsize\color{muted}\rmfamily parse, filter, tie}};
+  \node[box,  right=of scr]           (tmp)  {Temporal network\\[-1pt]{\scriptsize\color{muted}always built first}};
+  \node[box,  above right=3mm and 9mm of tmp.east, anchor=west] (wgt) {Weighted network\\[-1pt]{\scriptsize\color{muted}weight = co-edits}};
+  \node[box,  below right=3mm and 9mm of tmp.east, anchor=west] (unw) {Unweighted network\\[-1pt]{\scriptsize\color{muted}default output}};
+  \node[tool, below=12mm of unw]      (trn)  {\ttfamily transform-nofi-2-nofo\\[-1pt]{\scriptsize\color{muted}\rmfamily people to organizations}};
+  \node[box,  left=of trn]            (nofo) {Network of\\organizations};
+  \node[box,  left=of nofo]           (rep)  {Reports and figures\\[-1pt]{\scriptsize\color{muted}\ttfamily report-*, *-visualizer}};
+  \draw[arr] (log) -- (scr);
+  \draw[arr] (scr) -- (tmp);
+  \draw[arr] (tmp.east) -- ++(4mm,0) |- (wgt.west);
+  \draw[arr] (tmp.east) -- ++(4mm,0) |- (unw.west);
+  \draw[arr] (unw) -- (trn);
+  \draw[arr] (trn) -- (nofo);
+  \draw[arr] (nofo) -- (rep);
+  \node[note, below=1mm of tmp] {writes \texttt{.temporal.graphml.zip}};
+  \node[note, below=5mm of nofo] {Every run also writes \texttt{<out>.edges.csv} and \texttt{<out>.identities.csv} next to the GraphML file.};
+\end{tikzpicture}
+\caption{The pipeline. The log is parsed once; the temporal, weighted and unweighted networks are views of the same co-edits, and the network of organizations is derived from the unweighted network of individuals.}
+\label{fig:pipeline}
+\end{figure}}
+
+\begin{document}
+\RaggedRight
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+\thispagestyle{empty}
+\newgeometry{top=3.2cm,bottom=2.6cm,left=2.6cm,right=2.6cm}
+{\color{accent}\rule{2.2cm}{5pt}}\par\vspace{1.4cm}
+{\fontsize{34}{40}\selectfont\bfseries ScrapLogGit2Net\par}
+\vspace{0.25cm}
+{\fontsize{24}{30}\selectfont\lightfont User Manual\par}
+\vspace{0.9cm}
+{\large Inter-individual and inter-organizational co-editing networks from Git logs\par}
+\vspace{0.5cm}
+{\large\color{accent}\bfseries For version 1.3-Dão\par}
+\vfill
+{\Large\bfseries José Apolinário Teixeira\par}
+\vspace{0.15cm}
+{\color{muted}University of Jyväskylä\quad·\quad ORCID \href{https://orcid.org/0000-0002-7195-4157}{0000-0002-7195-4157}\par}
+\vspace{1.0cm}
+{\small\color{muted}
+\begin{tabular}{@{}l>{\RaggedRight\arraybackslash}p{11.6cm}@{}}
+Software release & v1.3-Dão (\texttt{scrapLog --version} prints \texttt{1.3.0}), released 2026-12-04\\
+Software DOI     & \href{https://doi.org/10.5281/zenodo.24831872}{10.5281/zenodo.24831872}\\
+Repository       & \url{https://github.com/jaateixeira/ScrapLogGit2Net}\\
+Licence          & GPL-3.0-only\\
+This manual      & December 2026, \texttt{docs/manual/} in the repository\\
+\end{tabular}\par}
+\vspace{0.8cm}
+{\footnotesize\color{muted}The drafting of this manual and the verification runs described in Section~\ref{sec:7.5} were AI-assisted (Claude, Anthropic).\par}
+\restoregeometry
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\begin{infobox}
+\textbf{Manual for ScrapLogGit2Net v1.3-Dão} (\texttt{scrapLog --version} prints \texttt{1.3.0}; release tag \texttt{v1.3-Dão}; released 2026-12-04; licence GPL-3.0-only). Every command, option, output and number in this manual was produced by running that version on the synthetic repository described in Section~\ref{sec:4}, and every network was cross-checked against an independent re-implementation of the co-edit definition (43 of 43 scenarios agree; Section~\ref{sec:7.5}).
+
+Passages marked \fixed{} describe behaviour that was corrected in the repository after v1.3-Dão: console statistics and bracketed addresses, the \texttt{-d} help text, \texttt{scrap-repo-repositories-logs} without remote branches, labels in the compare commands, and the page numbers of the 2015 article. None of these corrections changes a network.
+\end{infobox}
+
+\hypertarget{sec:1}{%
+\section{Overview}\label{sec:1}}
+
+ScrapLogGit2Net turns the history of a Git repository into \textbf{co-editing networks}. Developers are the nodes. Two developers are linked when they edited the same file. The tool reads a plain text \texttt{git\ log}, so it needs no GitHub account, no API token and no clone of the repository: it works on a log file you can archive next to your data. It was built for research on open-source software ecosystems, where the question is not only \emph{who works with whom} but also \emph{which organizations work with which} \citep{teixeira2015lessons}. Collaboration networks of this kind follow the tradition of scientific co-authorship networks \citep{newman2001scientific} and of social network analysis in mining software repositories \citep{bird2006mining}.
+
+\textbf{What you get from one run}
+
+\begin{itemize}
+\tightlist
+\item
+  A \textbf{GraphML} file of developers (nodes carry \texttt{e-\allowbreak{}mail}, \texttt{affiliation}, \texttt{color}), ready for NetworkX, Gephi, igraph or R.
+\item
+  A sidecar \textbf{edge list} (\texttt{\textless{}out\textgreater{}.\allowbreak{}edges.\allowbreak{}csv}) with weights and first/last co-edit times, and an \textbf{identity table} (\texttt{\textless{}out\textgreater{}.\allowbreak{}identities.\allowbreak{}csv}) that lists bots, AI agents, merged identities and possible duplicates.
+\item
+  Optionally a \textbf{weighted} network, a \textbf{temporal} network (a zipped set of time-stamped snapshots), and a \textbf{network of organizations}, produced by a second command from the first network.
+\item
+  Console summaries, spreadsheet reports and figures through ten companion commands (Section~\ref{sec:5}).
+\end{itemize}
+
+\textbf{Who it is for.} Researchers and teachers who study collaboration, governance and firm participation in open-source projects (including coopetition among firms); practitioners who want a quick map of who edits what; and students learning network analysis on real data. The tool measures \emph{co-editing of files}, not communication, ownership or quality. Read Section~\ref{sec:7} before drawing conclusions.
+
+\textbf{How this manual is organized.} Section~\ref{sec:2} installs the tool. Section~\ref{sec:3} explains the data model. Section~\ref{sec:4} is a ten-minute quick start. Section~\ref{sec:5} is the complete command-line reference. Section~\ref{sec:6} shows what each family of options does to the same synthetic project, with figures. Section~\ref{sec:7} explains the outputs and cites the literature behind each measure. Section~\ref{sec:8} collects known problems. Section~\ref{sec:9} says how to cite the software, and Section~\ref{sec:10} lists the references.
+
+\hypertarget{sec:2}{%
+\section{Installation}\label{sec:2}}
+
+\textbf{Requirements.} Python 3.12 or newer and Git. The package is called \texttt{scraplog-\allowbreak{}git2net}. It depends on \texttt{networkx} (3.0 or newer), \texttt{networkx-\allowbreak{}temporal} (1.3.x, pinned below 1.4), \texttt{numpy}, \texttt{scipy}, \texttt{matplotlib}, \texttt{rich}, \texttt{loguru}, \texttt{xlwt}, \texttt{requests}, \texttt{requests-\allowbreak{}cache}, \texttt{PyGithub} and \texttt{colorama}. Two optional extras exist: \texttt{test} (pytest, pytest-mock) and \texttt{loc} (pydriller). Tk is needed only by the file dialog of the individual-network visualizer, when you give it no input file.
+
+\textbf{Install from a clone} (the package is not on PyPI yet):
+
+\begin{code}
+git clone https://github.com/jaateixeira/ScrapLogGit2Net.git
+cd ScrapLogGit2Net
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -e .
+scrapLog --version                 # prints 1.3.0
+\end{code}
+
+To install a specific release instead of the main branch, check out the tag first: \texttt{git\ checkout\ v1.\allowbreak{}3-\allowbreak{}Dão}. The tag name contains a non-ASCII character; if your terminal has trouble with it, copy it from \texttt{git\ tag\ -l}.
+
+\textbf{Eleven commands are installed.} \texttt{scrapLog} is the entry point; the other ten read its outputs or its input log: \texttt{transform-\allowbreak{}nofi-\allowbreak{}2-\allowbreak{}nofo}, \texttt{report-\allowbreak{}nofi}, \texttt{report-\allowbreak{}nofo}, \texttt{compare-\allowbreak{}nofi-\allowbreak{}sets}, \texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics}, \texttt{solo-\allowbreak{}contributors}, \texttt{nofi-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}, \texttt{nofo-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}, \texttt{deanonymize-\allowbreak{}github-\allowbreak{}users} and \texttt{scrap-\allowbreak{}repo-\allowbreak{}repositories-\allowbreak{}logs}. The scripts in the repository root (for example \texttt{./\allowbreak{}scrapLog.\allowbreak{}py}) still work and accept the same options.
+
+\textbf{Running without a display.} The visualizers and the two compare commands use matplotlib. On a server or in a container set \texttt{MPLBACKEND=\allowbreak{}Agg} and ask for files instead of windows (\texttt{-\/-no-\allowbreak{}show} for the compare commands). Every example in this manual was run that way.
+
+\textbf{Optional: a restricted container.} If you let an AI coding assistant work on the repository, run it in a container that cannot touch the rest of your computer. A minimal PyCharm-compatible setup is two files in \texttt{.devcontainer/}: a \texttt{Dockerfile} (a slim Python 3.12 image, a non-root user, \texttt{git}, \texttt{ripgrep} and the libraries PyCharm's backend needs) and a \texttt{devcontainer.\allowbreak{}json} that runs as that user, keeps the assistant's configuration in a Docker named volume, and passes \texttt{-\/-security-\allowbreak{}opt=\allowbreak{}no-\allowbreak{}new-\allowbreak{}privileges}. Treat the container as a sandbox: do not mount your home directory, and do not put access tokens into it.
+
+\textbf{Check the installation.} From the repository root, after \texttt{python\ -m\ pip\ install\ -e\ ".\allowbreak{}{[}test{]}"}, run \texttt{python\ -m\ pytest}. The acceptance tests also need \texttt{xmllint} and \texttt{unzip} on the system path.
+
+\hypertarget{sec:3}{%
+\section{Concepts and data model}\label{sec:3}}
+
+\hypertarget{sec:3.1}{%
+\subsection{The input: a raw Git log}\label{sec:3.1}}
+
+The tool reads a text file produced by Git in one fixed layout. Each commit starts with a header line of the form \texttt{=\allowbreak{}=\allowbreak{}name;e-\allowbreak{}mail;date=\allowbreak{}=}, followed by the paths of the files that commit touched, one per line:
+
+\begin{code}
+git log --pretty=format:"==%an;%ae;%ad==" --name-only > myproject.IN
+\end{code}
+
+The file name is free; this manual uses the suffix \texttt{.IN}. Three richer layouts are accepted for the options that need them (Section~\ref{sec:5}): \texttt{-\/-name-\allowbreak{}status\ -M} (for \texttt{-\/-follow-\allowbreak{}renames}), \texttt{-\/-numstat\ -\/-summary\ -M} (for \texttt{-\/-weight-\allowbreak{}by\ lines}) and a header that adds \texttt{\%(trailers:key=\allowbreak{}Co-\allowbreak{}authored-\allowbreak{}by,\allowbreak{}unfold)} (for \texttt{-\/-co-\allowbreak{}authors}). A log is just data: keep it with your results, and anyone can rebuild the same network from it.
+
+\hypertarget{sec:3.2}{%
+\subsection{Nodes: developers and their organizations}\label{sec:3.2}}
+
+A node is a \textbf{developer, identified by commit e-mail} (lower-cased). The name in the header is kept only in the identity table. The \textbf{affiliation} is inferred from the e-mail domain: the label immediately before the top-level domain (\texttt{ana@\allowbreak{}vtt.\allowbreak{}fi} gives \texttt{vtt}), or, when the domain has three or more parts, the label before a generic second-level part such as \texttt{co}, \texttt{com}, \texttt{ac}, \texttt{edu}, \texttt{gov}, \texttt{net}, \texttt{org}, \texttt{ltd} or \texttt{plc} (\texttt{ana@\allowbreak{}cs.\allowbreak{}helsinki.\allowbreak{}ac.\allowbreak{}uk} gives \texttt{helsinki}). Personal providers such as \texttt{gmail} become their own affiliation. A JSON file given with \texttt{-a} can merge organizations, for example \texttt{\{"gmail":\ "google"\}}. Be aware that the affiliation is an \textbf{inference from an e-mail address}, not a fact about employment (Section~\ref{sec:7.4}).
+
+Developers who never edited a file that anyone else edited have no tie and therefore \textbf{do not appear} in the network. The companion command \texttt{solo-\allowbreak{}contributors} counts them so you can report how many were left out.
+
+\hypertarget{sec:3.3}{%
+\subsection{Edges: co-edits}\label{sec:3.3}}
+
+Process the commits in time order. When developer \emph{p} commits a change to file \emph{f} at time \emph{t}, \emph{p} is tied to every other developer \emph{e} who has edited \emph{f} before, and the tie is stamped with \emph{t}. Four rules complete the definition:
+
+\begin{itemize}
+\tightlist
+\item
+  One \textbf{co-edit} is counted per developer pair and commit time, however many files they share in that commit.
+\item
+  Only developers' \textbf{different} identities are tied; a developer never links to themselves.
+\item
+  With \texttt{-\/-coedit-\allowbreak{}window\ 30d}, only edits at most 30 days apart count.
+\item
+  With \texttt{-\/-co-\allowbreak{}authors}, the co-authors named in \texttt{Co-\allowbreak{}authored-\allowbreak{}by} trailers are treated like the author of that commit.
+\end{itemize}
+
+This is the \emph{file-based} collaboration definition used in the research that the tool supports \citep{teixeira2015lessons}; it follows the logic of co-authorship networks, where a tie records a shared work object \citep{newman2001scientific}.
+
+\hypertarget{sec:3.4}{%
+\subsection{The three network types}\label{sec:3.4}}
+
+The tool always builds the \textbf{temporal} network first; the other two are projections of it.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Type (\texttt{-t})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What a tie carries
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Output
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}unweighted} (default) & presence only; one edge per pair & \texttt{\textless{}log\textgreater{}.\allowbreak{}NetworkFile.\allowbreak{}graphML} \\
+\texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}weighted} & weight = number of time-stamped co-edits (or file-commits or lines, with \texttt{-\/-weight-\allowbreak{}by}) & \texttt{\textless{}log\textgreater{}.\allowbreak{}WeightedNetwork.\allowbreak{}graphML} \\
+\texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}temporal} & one edge per co-edit with its \texttt{time}, resolution one second & \texttt{\textless{}log\textgreater{}.\allowbreak{}temporal.\allowbreak{}graphml.\allowbreak{}zip} \\
+\end{longtable}
+
+Two further names, \texttt{inter\_\allowbreak{}individual\_\allowbreak{}weighted\_\allowbreak{}LOC\_\allowbreak{}temporal} and \texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}weighted\_\allowbreak{}SUM\_\allowbreak{}LOC}, are accepted by the parser but \textbf{not exported} in v1.3: they stop with an error and exit code 1. Temporal networks are discussed in the literature as sequences of contacts rather than as one static graph \citep{holme2012temporal}, and weighted ties are usually analysed with weight-aware measures \citep{barrat2004architecture,opsahl2010node}.
+
+\pipelinefigure
+
+\hypertarget{sec:3.5}{%
+\subsection{Networks of individuals and networks of organizations}\label{sec:3.5}}
+
+The files above are \textbf{networks of individuals} (\emph{nofi}). \texttt{transform-\allowbreak{}nofi-\allowbreak{}2-\allowbreak{}nofo} collapses them into a weighted \textbf{network of organizations} (\emph{nofo}): one node per affiliation, one tie per pair of affiliations whose developers are linked, weighted by the number of individual ties between them. The \texttt{report-*} and \texttt{*-visualizer} commands exist in a \emph{nofi} and a \emph{nofo} flavour.
+
+\hypertarget{sec:3.6}{%
+\subsection{Provenance and determinism}\label{sec:3.6}}
+
+Every GraphML file records, at graph level, \texttt{scraplog\_\allowbreak{}tool}, \texttt{scraplog\_\allowbreak{}version}, \texttt{scraplog\_\allowbreak{}parameters} (every option that shaped the network) and \texttt{scraplog\_\allowbreak{}inputs}. The same input and options give a \textbf{byte-identical} output, which makes a network easy to cite and to re-check. The sidecar CSV files repeat this information in \texttt{\#} comment lines.
+
+\hypertarget{sec:4}{%
+\section{Quick start with a synthetic project}\label{sec:4}}
+
+All examples in this manual use \textbf{Lumen}, a fictional project with 19 commits between 2026-01-07 and 2026-03-27. Every address ends in \texttt{.example}, so no real person is involved. The cast is built to exercise the tool's rules: four organizations, a developer who uses two addresses, a bot, a nightly account, a developer who works alone and a pure file rename.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.3500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Developer
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Address(es)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Affiliation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Commits
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Role in the story
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Alice Archer & alice@acme.example; alice.archer@gmail.com & acme; gmail & 2 + 1 & One person, two identities (Section~\ref{sec:6.5}) \\
+Ben Brandt & ben@acme.example & acme & 3 & Touches README and CHANGELOG \\
+Carla Costa & carla@borealis.example & borealis & 2 & Renames \texttt{src/\allowbreak{}io.\allowbreak{}py} to \texttt{src/\allowbreak{}storage.\allowbreak{}py} \\
+Dmitri Dvorak & dmitri@borealis.example & borealis & 2 & Same organization as Carla \\
+Elena Estrada & elena@cobalt.example & cobalt & 2 & Commit with \texttt{Co-\allowbreak{}authored-\allowbreak{}by} trailers \\
+Gus Hollis & gus@cobalt.example & cobalt & 1 & One late edit in January \\
+Femi Fashola & femi@gmail.com & gmail & 2 & Independent contributor \\
+Hana Ivers & hana@acme.example & acme & 2 & Edits only \texttt{tools/\allowbreak{}solo\_\allowbreak{}helper.\allowbreak{}py}: no co-edits, so no node \\
+dependabot\allowbreak{}{[}bot{]} & \texttt{49699333+\allowbreak{}dependabot{[}bot{]}@\allowbreak{}users.\allowbreak{}noreply.\allowbreak{}github.\allowbreak{}com} & github & 1 & A bot \\
+Nightly Build & nightly@acme.example & acme & 1 & A service account that is not recognised as a bot \\
+\end{longtable}
+
+\textbf{Step 1: make the log.} From inside the repository:
+
+\begin{code}
+git log --pretty=format:"==%an;%ae;%ad==" --name-only > lumen.IN
+\end{code}
+
+The newest commits come first. The top of the file looks like this:
+
+\begin{code}
+==Nightly Build;nightly@acme.example;Fri Mar 27 03:00:00 2026 +0200==
+CHANGELOG.md
+README.md
+
+==Femi Fashola;femi@gmail.com;Wed Mar 25 13:00:00 2026 +0000==
+src/core.py
+tests/test_core.py
+
+==Ben Brandt;ben@acme.example;Fri Mar 20 10:00:00 2026 +0200==
+CHANGELOG.md
+README.md
+\end{code}
+
+\textbf{Step 2: build the network.}
+
+\begin{code}
+scrapLog -r lumen.IN
+\end{code}
+
+The console narrates the pipeline: \emph{parse the log → detect bots → aggregate files and contributors → extract the temporal network → weighted network → unweighted network → export}. Its first lines read \texttt{Successfully\ processed\ 19\ commits}, followed by a table that reports the one bot it found and \textbf{keeps it}, because bots are only removed when you ask (\texttt{-\/-exclude-\allowbreak{}bots}). The run ends with 10 nodes, 32 edges and 5 affiliations. Four files appear next to where you ran the command:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{lumen.\allowbreak{}NetworkFile.\allowbreak{}graphML}: the network (10 nodes, 32 edges; no weights).
+\item
+  \texttt{lumen.\allowbreak{}NetworkFile.\allowbreak{}edges.\allowbreak{}csv}: one row per tie with \texttt{source,\ target,\ weight,\ first\_\allowbreak{}ts,\ last\_\allowbreak{}ts,\ first\_\allowbreak{}ts\_\allowbreak{}utc,\ last\_\allowbreak{}ts\_\allowbreak{}utc,\ coedits}.
+\item
+  \texttt{lumen.\allowbreak{}NetworkFile.\allowbreak{}identities.\allowbreak{}csv}: one row per name-and-address pair with \texttt{commits,\ co\_\allowbreak{}authored,\ possible\_\allowbreak{}duplicate,\ bot,\ ai\_\allowbreak{}agent}. Here it flags both Alice addresses as \texttt{same\_\allowbreak{}name} and the bot as \texttt{{[}bot{]}}.
+\item
+  A log file \texttt{app.\allowbreak{}log}.
+\end{itemize}
+
+The two Alice rows show why the identity table matters: the tool cannot know that \texttt{alice.\allowbreak{}archer@\allowbreak{}gmail.\allowbreak{}com} and \texttt{alice@\allowbreak{}acme.\allowbreak{}example} are the same person, but it tells you they share a name so that you can decide (use \texttt{-\/-mailmap}, Section~\ref{sec:6.5}).
+
+\textbf{Step 3: add weights.}
+
+\begin{code}
+scrapLog -r lumen.IN -t inter_individual_graph_weighted
+\end{code}
+
+The weighted network has the same 32 pairs. Its weights add up to 42, the number of time-stamped co-edits. The heaviest ties are:
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Pair & Weight & First co-edit & Last co-edit \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+alice@acme -- ben@acme & 3 & 2026-01-07 & 2026-03-20 \\
+alice@acme -- elena@cobalt & 2 & 2026-01-20 & 2026-01-26 \\
+alice@acme -- femi@gmail & 2 & 2026-02-04 & 2026-03-25 \\
+ben@acme -- carla@borealis & 2 & 2026-01-12 & 2026-02-18 \\
+carla@borealis -- dmitri@borealis & 2 & 2026-01-14 & 2026-03-05 \\
+\end{longtable}
+
+\textbf{Step 4: temporal network and organizations.}
+
+\begin{code}
+scrapLog -r lumen.IN -t inter_individual_graph_temporal
+transform-nofi-2-nofo lumen.NetworkFile.graphML -o orgs.graphml
+\end{code}
+
+The first command writes \texttt{lumen.\allowbreak{}temporal.\allowbreak{}graphml.\allowbreak{}zip}, which holds one GraphML file with a \texttt{time} on every edge. The second collapses the individual network into 5 organizations joined by 8 ties.
+
+\textbf{A note on the console statistics.} While it runs, the tool prints a table whose row is labelled \emph{Unique Edges (Pairs)}. It counts time-stamped edges, not pairs: 45 for the file-level events, 42 for the co-edits. The number of distinct pairs, 32, is the one in the exported network and in the \texttt{Extracted\ 32\ unique\ connections} line. \fixed{} The table now has two rows, \emph{Time-stamped Edges} (45 and 42) and \emph{Distinct Pairs} (32).
+
+\hypertarget{sec:5}{%
+\section{Command-line reference}\label{sec:5}}
+
+Every command accepts \texttt{-h/\allowbreak{}-\/-help} and \texttt{-\/-version}. The last column of the \texttt{scrapLog} tables gives the effect on the Lumen network (baseline: \textbf{10 nodes, 32 edges}), measured with the command shown. Commands use \texttt{lumen.\allowbreak{}IN} unless noted.
+
+\hypertarget{sec:5.1}{%
+\subsection{\texorpdfstring{\texttt{scrapLog}: build networks from a raw log}{scrapLog: build networks from a raw log}}\label{sec:5.1}}
+
+\begin{code}
+scrapLog -r RAW [-t TYPE] [-o FILE.graphml] [filters] [tie options] [identity options] [-v] [-d] [-st]
+\end{code}
+
+\textbf{Input and output}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Option
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Effect on Lumen
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-r,\ -\/-raw\ RAW} (required) & The raw Git log (Section~\ref{sec:3.1}). & baseline \\
+\texttt{-t,\ -\/-type-\allowbreak{}of-\allowbreak{}network\ TYPE} & One of \texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}unweighted} (default), \texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}weighted}, \texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}temporal}. The names \texttt{inter\_\allowbreak{}individual\_\allowbreak{}weighted\_\allowbreak{}LOC\_\allowbreak{}temporal} and \texttt{inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}weighted\_\allowbreak{}SUM\_\allowbreak{}LOC} are recognised but not exported: exit code 1. & weighted: 10 / 32, weights sum to 42 \\
+\texttt{-o,\ -\/-output-\allowbreak{}file\ FILE} & Name of the GraphML file. It must end in \texttt{.graphml}; otherwise the run stops with \emph{outfilename must finish with .graphml extension}. The sidecar files take the same stem. & \texttt{-o\ my-\allowbreak{}network.\allowbreak{}graphml} writes \texttt{my-\allowbreak{}network.\allowbreak{}graphml}, \texttt{.edges.\allowbreak{}csv}, \texttt{.identities.\allowbreak{}csv} \\
+\texttt{-s,\ -\/-save\ FILE} & Also save the parsed log as a Python pickle. & no change to the network \\
+\texttt{-l,\ -\/-load\ FILE} & Reserved for loading a log saved with \texttt{-s}. \textbf{Not implemented}: stops with \emph{Loading a saved change log (-l) is not implemented yet} (exit 1). & error \\
+\texttt{-tntr,\ -\/-temporal-\allowbreak{}network-\allowbreak{}time-\allowbreak{}resolution\ N} & Reserved. Only \texttt{1} (seconds, the default) works; any other value stops with \emph{Temporal network time resolution N is not implemented yet} (exit 1). & error for \texttt{-tntr\ 5} \\
+\end{longtable}
+
+\textbf{File and extension filters}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Option
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Effect on Lumen
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-ff,\ -\/-filter-\allowbreak{}files\ FILE} & Ignore files listed in a text file, one per line: exact paths (\texttt{src/\allowbreak{}main.\allowbreak{}py}) or wildcards (\texttt{*.\allowbreak{}md}, \texttt{docs/\allowbreak{}*}). Blank lines and lines starting with \texttt{\#} are skipped. & \texttt{*.\allowbreak{}md}: 8 / 20 \\
+\texttt{-ie,\ -\/-include-\allowbreak{}only-\allowbreak{}with-\allowbreak{}file-\allowbreak{}extensions\ EXT\ {[}EXT\ .\allowbreak{}.\allowbreak{}.\allowbreak{}{]}} & Keep only files with these extensions. & \texttt{-ie\ .\allowbreak{}py}: 8 / 20 \\
+\texttt{-xe,\ -\/-exclude-\allowbreak{}all-\allowbreak{}with-\allowbreak{}file-\allowbreak{}extensions\ EXT\ {[}EXT\ .\allowbreak{}.\allowbreak{}.\allowbreak{}{]}} & Drop files with these extensions. Naming the same extension in \texttt{-ie} and \texttt{-xe} is an error. & \texttt{-xe\ .\allowbreak{}md\ .\allowbreak{}txt}: 8 / 20 \\
+\texttt{-\/-exclude-\allowbreak{}hub-\allowbreak{}files} & Drop project-wide files: README, changelog, contributing, licence and authors files, lock and packaging files, \texttt{.gitignore}, Makefile, Dockerfile and \texttt{.github/}. & 8 / 22 \\
+\texttt{-\/-exclude-\allowbreak{}agent-\allowbreak{}files} & Drop files that exist because a project uses AI coding assistants: \texttt{SKILL.\allowbreak{}md}, \texttt{CLAUDE.\allowbreak{}md}, \texttt{AGENTS.\allowbreak{}md}, \texttt{GEMINI.\allowbreak{}md}, \texttt{copilot-\allowbreak{}instructions.\allowbreak{}md}, \texttt{.cursorrules} and the folders \texttt{.claude/}, \texttt{.cursor/}, \texttt{.agents/}, \texttt{.codex/}, \texttt{.gemini/}, \texttt{.windsurf/}, \texttt{.opencode/}, \texttt{skills/}. & no such files in Lumen: 10 / 32 \\
+\texttt{-\/-code-\allowbreak{}only} & Keep only source-code files (programming-language extensions). Added to \texttt{-ie} if both are given; combining it with an \texttt{-xe} that excludes one of those extensions is an error. & 8 / 20 \\
+\texttt{-\/-ignore-\allowbreak{}top-\allowbreak{}hotspot-\allowbreak{}files\ K} & Ignore the K (0 to 20) files edited by the most developers, ties broken by path, before building. They are listed in \texttt{\textless{}out\textgreater{}.\allowbreak{}ignored-\allowbreak{}files.\allowbreak{}csv}. & \texttt{K=\allowbreak{}1} ignores \texttt{README.\allowbreak{}md} (6 developers): 9 / 23 \\
+\texttt{-\/-ignore-\allowbreak{}files-\allowbreak{}with-\allowbreak{}more-\allowbreak{}than-\allowbreak{}developers\ N} & Ignore files edited by more than N developers. & \texttt{N=\allowbreak{}4}: 7 / 12 \\
+\end{longtable}
+
+\textbf{Tie options}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Option
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Effect on Lumen
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-\/-coedit-\allowbreak{}window\ DURATION} & Link only edits at most DURATION apart: a number with \texttt{s}, \texttt{m}, \texttt{h} or \texttt{d} (\texttt{30d}, \texttt{12h}, \texttt{90m}, \texttt{3600s}; a bare number means seconds). Zero or negative is an error. & \texttt{30d}: 10 / 18 \\
+\texttt{-\/-min-\allowbreak{}coedits\ N} & Keep pairs with at least N co-edits (counted after the window). Default 1. & \texttt{N=\allowbreak{}2}: 7 / 9 \\
+\texttt{-\/-max-\allowbreak{}coedits\ N} & Keep pairs with at most N co-edits. Default: no limit. & \texttt{N=\allowbreak{}1}: 10 / 23; \texttt{-\/-min-\allowbreak{}coedits\ 2\ -\/-max-\allowbreak{}coedits\ 3}: 7 / 9 \\
+\texttt{-\/-weight-\allowbreak{}by\ \{commits,\allowbreak{}file-\allowbreak{}commits,\allowbreak{}lines\}} & What a weighted tie sums. \texttt{commits} (default): 1 per co-edit. \texttt{file-\allowbreak{}commits}: 1 per shared file of each co-edit. \texttt{lines}: lines added plus deleted in the shared files by the later commit, at least 1 per file; needs a log made with \texttt{-\/-numstat\ -\/-summary\ -M}, otherwise \emph{the log has no -\/-numstat lines}. & all three: 10 / 32 (weights differ, Section~\ref{sec:6.7}) \\
+\texttt{-\/-follow-\allowbreak{}renames} & Treat a file moved without change (git status \texttt{R100}) as the same file under its newest path. Needs a log made with \texttt{-\/-name-\allowbreak{}status\ -M}. Listed in \texttt{\textless{}out\textgreater{}.\allowbreak{}renames.\allowbreak{}csv}. & 10 / 32; total weight 42 → 45 \\
+\texttt{-\/-co-\allowbreak{}authors} & Credit \texttt{Co-\allowbreak{}authored-\allowbreak{}by} trailers like the author. Needs the trailer log layout (Section~\ref{sec:3.1}). & 11 / 35 \\
+\end{longtable}
+
+\textbf{Identity options}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Option
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Effect on Lumen
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-fe,\ -\/-filter-\allowbreak{}emails\ FILE} & Ignore the addresses listed (one per line). & listing the bot: 9 / 27 \\
+\texttt{-a,\ -\/-aggregate-\allowbreak{}email-\allowbreak{}prefixes\ FILE} & JSON file mapping the organization part of a domain to an organization name (exact, case-insensitive). Changes affiliations, not nodes. & \texttt{\{"gmail":\ "cobalt"\}}: 10 / 32 \\
+\texttt{-\/-mailmap\ FILE} & Merge identities with a Git \texttt{.mailmap} (\texttt{Proper\ Name\ \textless{}proper@\allowbreak{}e.\allowbreak{}mail\textgreater{}\ \textless{}commit@\allowbreak{}e.\allowbreak{}mail\textgreater{}}); the proper address becomes the node. Merges and possible duplicates are listed in the identity table. & Alice merged: 9 / 27 \\
+\texttt{-\/-exclude-\allowbreak{}bots} & Leave out commits by bots (built-in rules plus \texttt{-\/-bots}) before building. Bots are always flagged in the \texttt{bot} column. & 9 / 27 \\
+\texttt{-\/-bots\ FILE} & Extra bot accounts, one per line: an address, or \texttt{re:\textless{}regex\textgreater{}} searched in \texttt{Name\ \textless{}e-\allowbreak{}mail\textgreater{}}. & with \texttt{nightly@\allowbreak{}acme.\allowbreak{}example}: 8 / 23 \\
+\texttt{-\/-exclude-\allowbreak{}ai-\allowbreak{}agents} & Leave out AI coding agents (Claude, Copilot, Cursor, Codex, Devin and others) as authors and, with \texttt{-\/-co-\allowbreak{}authors}, as co-authors. & with \texttt{-\/-co-\allowbreak{}authors}: 10 / 32 \\
+\texttt{-\/-ai-\allowbreak{}agent-\allowbreak{}nodes} & One node per agent family, \texttt{\textless{}family\textgreater{}@\allowbreak{}ai-\allowbreak{}agent} (for example \texttt{claude@\allowbreak{}ai-\allowbreak{}agent}). Cannot be combined with \texttt{-\/-exclude-\allowbreak{}ai-\allowbreak{}agents}. & with \texttt{-\/-co-\allowbreak{}authors}: 11 / 35 \\
+\texttt{-\/-keep-\allowbreak{}malformed-\allowbreak{}emails} & Keep commits whose address cannot be parsed (no \texttt{@}, or nothing on one side), with an unknown affiliation. Default: leave them out with a warning. & test log of 2 commits: 2 / 1 \\
+\end{longtable}
+
+\textbf{Diagnostics}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.1800}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.8200}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Option
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-v,\ -vv,\ -vvv} & More console detail (levels of verbosity). \\
+\texttt{-d,\ -\/-debug} & Step-through debug mode. It prints debug lines and, after each pipeline stage, asks whether to inspect the result and whether to continue; answering n to the second question aborts the run and no network is written. Interactive only: never use it in scripts. \\
+\texttt{-st,\ -\/-strict} & Strict validation: stop on validation errors. \\
+\end{longtable}
+
+\textbf{Exit codes.} \texttt{0} success. \texttt{1} an error the tool reports: a bad option value, an option conflict, a missing file, an option that is reserved but not implemented. \texttt{2} a command-line syntax error caught by the argument parser (an unknown option, a missing \texttt{-r}). \texttt{3} the log was valid but produced \textbf{no network}, for example when nobody co-edited a file or every commit was dropped. Scripts can test for \texttt{3} to tell an empty result from a failure.
+
+\hypertarget{sec:5.2}{%
+\subsection{\texorpdfstring{\texttt{transform-\allowbreak{}nofi-\allowbreak{}2-\allowbreak{}nofo}: individuals to organizations}{transform-nofi-2-nofo: individuals to organizations}}\label{sec:5.2}}
+
+\begin{code}
+transform-nofi-2-nofo FILE [-o OUTFILE] [-s] [-v]
+\end{code}
+
+Reads a network of individuals and writes a weighted network of organizations (Section~\ref{sec:3.5}). \texttt{FILE} is the GraphML network; \texttt{-o} names the output; \texttt{-s/\allowbreak{}-\/-show} plots the result with \texttt{nofo-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}; \texttt{-v} is verbose. \texttt{-t/\allowbreak{}-\/-top-\allowbreak{}firms-\allowbreak{}only} and \texttt{-f/\allowbreak{}-\/-filter-\allowbreak{}by-\allowbreak{}org} appear in the help but are \textbf{not implemented yet}. On Lumen: 5 organizations, 8 ties.
+
+\hypertarget{sec:5.3}{%
+\subsection{\texorpdfstring{\texttt{report-\allowbreak{}nofi}: report on a network of individuals}{report-nofi: report on a network of individuals}}\label{sec:5.3}}
+
+\begin{code}
+report-nofi FILE [-oi ORGS] [-oo ORGS] [-tn N] [-ti N] [-v]
+\end{code}
+
+Prints tables of top organizations and top individuals and writes a spreadsheet \texttt{\textless{}name\textgreater{}\_\allowbreak{}report.\allowbreak{}xls}. \texttt{-oi/\allowbreak{}-\/-org\_\allowbreak{}list\_\allowbreak{}to\_\allowbreak{}ignore} drops developers of the listed organizations (comma-separated); \texttt{-oo/\allowbreak{}-\/-org\_\allowbreak{}list\_\allowbreak{}only} keeps only those; \texttt{-tn/\allowbreak{}-\/-top\_\allowbreak{}n\_\allowbreak{}orgs} (default 20) and \texttt{-ti/\allowbreak{}-\/-top\_\allowbreak{}n\_\allowbreak{}inds} (default 10) set the table lengths. Example: \texttt{report-\allowbreak{}nofi\ all.\allowbreak{}graphml\ -oi\ gmail\ -tn\ 3\ -ti\ 3}.
+
+\hypertarget{sec:5.4}{%
+\subsection{\texorpdfstring{\texttt{report-\allowbreak{}nofo}: report on a network of organizations}{report-nofo: report on a network of organizations}}\label{sec:5.4}}
+
+\begin{code}
+report-nofo FILE [-o PREFIX] [-t] [-f] [--top-firms LIST] [--filter-firms LIST] [-v]
+\end{code}
+
+Prints the most connected organizations with degree, weighted degree and degree centrality, and writes \texttt{\textless{}prefix\textgreater{}.\allowbreak{}xls}. \texttt{-o/\allowbreak{}-\/-output} sets the file prefix; \texttt{-t/\allowbreak{}-\/-top-\allowbreak{}firms-\allowbreak{}only} keeps a built-in list of large technology firms (replace it with \texttt{-\/-top-\allowbreak{}firms\ a,\allowbreak{}b,\allowbreak{}c}); \texttt{-f/\allowbreak{}-\/-filter-\allowbreak{}by-\allowbreak{}org} removes generic organizations (replace the list with \texttt{-\/-filter-\allowbreak{}firms\ a,\allowbreak{}b,\allowbreak{}c}). On the Lumen organization network the top row is \texttt{acme}, degree 4, weighted degree 16.
+
+\hypertarget{sec:5.5}{%
+\subsection{\texorpdfstring{\texttt{nofi-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}: draw a network of individuals}{nofi-graphml-network-visualizer: draw a network of individuals}}\label{sec:5.5}}
+
+\begin{code}
+nofi-graphml-network-visualizer [INFILE] [-nl {circular,spring}] [--seed N] [-ns {all-equal,centrality-score}] [-nc STRATEGY]
+    [-c COLORMAP.json] [-oi ORGS] [-oo ORGS] [-on ORGS] [-ot {top5,top10,top20}] [-a ALIASES]
+    [-p] [-l] [-ll LOCATION] [-lt {top5,top10,top20,top10+others}] [-le ORGS] [-s] [-v]
+\end{code}
+
+Without \texttt{INFILE} a file dialog opens (needs Tk). By default it \textbf{saves} \texttt{\textless{}name\textgreater{}\_\allowbreak{}\textless{}layout\textgreater{}.\allowbreak{}png} and \texttt{.pdf}. \texttt{-nl} chooses the layout; \texttt{-\/-seed} (default 42) makes the spring layout reproducible; \texttt{-ns} sizes nodes equally or by centrality; \texttt{-nc} colours nodes (\texttt{random-\allowbreak{}color-\allowbreak{}to-\allowbreak{}unknown-\allowbreak{}firms}, \texttt{gray-\allowbreak{}color-\allowbreak{}to-\allowbreak{}unknown-\allowbreak{}firms}, \texttt{gray-\allowbreak{}color-\allowbreak{}to-\allowbreak{}others-\allowbreak{}not-\allowbreak{}in-\allowbreak{}topn-\allowbreak{}filter}); \texttt{-c} is a JSON file mapping organizations to colours. Organization filters: \texttt{-oi} ignore, \texttt{-oo} only, \texttt{-on} only these and their neighbours, \texttt{-ot} only the top 5, 10 or 20 organizations by node count. \texttt{-a} is a configuration file of e-mail-domain aliases. \texttt{-p} \textbf{displays} instead of saving, \texttt{-l} adds a legend (\texttt{-ll} places it, \texttt{-lt} picks its type, \texttt{-le} adds extra organizations), and \texttt{-s} saves the filtered graph as a new GraphML file (\texttt{\textless{}name\textgreater{}\_\allowbreak{}filtered.\allowbreak{}graphml}). Note that \texttt{-s} here means \emph{save}, while it means \emph{show} in the organization visualizer.
+
+\hypertarget{sec:5.6}{%
+\subsection{\texorpdfstring{\texttt{nofo-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}: draw a network of organizations}{nofo-graphml-network-visualizer: draw a network of organizations}}\label{sec:5.6}}
+
+\begin{code}
+nofo-graphml-network-visualizer FILE [-n {circular,spring}] [--seed N] [-ns ...] [-nc ...] [-c COLORMAP.json]
+    [-ff FIRM] [-tf N] [-f] [--include-only LIST] [--exclude LIST] [--legend-info-data FILE.json] [-s] [-w] [-l] [-v]
+\end{code}
+
+\texttt{-n} layout, \texttt{-\/-seed}, \texttt{-ns}, \texttt{-nc} and \texttt{-c} as above. \texttt{-ff/\allowbreak{}-\/-focal\_\allowbreak{}firm} highlights one organization; \texttt{-tf/\allowbreak{}-\/-filter\_\allowbreak{}by\_\allowbreak{}n\_\allowbreak{}top\_\allowbreak{}central\_\allowbreak{}firms\_\allowbreak{}only\ N} shows the N most central; \texttt{-f/\allowbreak{}-\/-filter\_\allowbreak{}by\_\allowbreak{}org} removes isolated nodes; \texttt{-\/-include-\allowbreak{}only} and \texttt{-\/-exclude} take comma-separated organization lists; \texttt{-\/-legend-\allowbreak{}info-\allowbreak{}data} is a JSON file with extra organization information for the legend (default \texttt{labels.\allowbreak{}json} in the current directory); \texttt{-s/\allowbreak{}-\/-show} (also \texttt{-p/\allowbreak{}-\/-plot}) displays instead of saving; \texttt{-w/\allowbreak{}-\/-web-\allowbreak{}page} writes an HTML page; \texttt{-l} adds a legend.
+
+\hypertarget{sec:5.7}{%
+\subsection{\texorpdfstring{\texttt{compare-\allowbreak{}nofi-\allowbreak{}sets} and \texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics}: compare several networks}{compare-nofi-sets and compare-nofi-metrics: compare several networks}}\label{sec:5.7}}
+
+\begin{code}
+compare-nofi-sets FILE FILE [FILE ...] [--save-plot P.png] [--output-dir DIR] [--dpi N] [--verbose] [--no-show]
+compare-nofi-metrics FILE FILE [FILE ...] [--save-plot P.png] [--output-dir DIR] [--dpi N] [--verbose] [--no-show] [--no-table]
+\end{code}
+
+Both take 2 to 20 GraphML files and plot nodes, edges, isolates, average degree, density, clustering, components and the share of the largest component. \texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics} also prints a Rich table (\texttt{-\/-no-\allowbreak{}table} hides it) and \texttt{-\/-verbose} prints node and edge counts as files are read. \texttt{-\/-save-\allowbreak{}plot} writes the figure (\texttt{.png} or \texttt{.pdf}), \texttt{-\/-output-\allowbreak{}dir} chooses the folder (default: the current one), \texttt{-\/-dpi} the resolution (default 100), \texttt{-\/-no-\allowbreak{}show} suppresses the window. \textbf{Give each input file a distinct name}: the plots label bars by file name, so three files called \texttt{lumen.\allowbreak{}NetworkFile.\allowbreak{}graphML} in three folders overlap in the figure. \fixed{} Clashing names now get their parent folders (for example \texttt{run1/\allowbreak{}lumen.\allowbreak{}NetworkFile.\allowbreak{}graphML}).
+
+\hypertarget{sec:5.8}{%
+\subsection{\texorpdfstring{\texttt{solo-\allowbreak{}contributors}: who is invisible in the network?}{solo-contributors: who is invisible in the network?}}\label{sec:5.8}}
+
+\begin{code}
+solo-contributors --log LOG [--project NAME] [--by-email] [--list-developers] [--list-files] [--csv]
+\end{code}
+
+Reads the \textbf{raw log} (not a network) and counts developers who touched only files that nobody else touched, which is exactly who the co-editing network leaves out. \texttt{-\/-project} labels the output, \texttt{-\/-by-\allowbreak{}email} identifies authors by address, \texttt{-\/-list-\allowbreak{}developers} and \texttt{-\/-list-\allowbreak{}files} print the details, and \texttt{-\/-csv} writes \texttt{\textless{}log\textgreater{}\_\allowbreak{}solo\_\allowbreak{}summary.\allowbreak{}csv} and \texttt{\textless{}log\textgreater{}\_\allowbreak{}solo\_\allowbreak{}files.\allowbreak{}csv} next to the log. The study periods (\emph{pre}, \emph{washout} and \emph{post}) are built into the script: it reports each one that has commits, and "no commits in window" for the others. Check the printed window before quoting a percentage.
+
+\hypertarget{sec:5.9}{%
+\subsection{\texorpdfstring{\texttt{deanonymize-\allowbreak{}github-\allowbreak{}users}: correct addresses through the GitHub API}{deanonymize-github-users: correct addresses through the GitHub API}}\label{sec:5.9}}
+
+\begin{code}
+deanonymize-github-users INPUT.graphml [OUTPUT] [--config FILE] [--skip-api-test] [--cache-file F.sqlite] [--no-cache] [--no-wait]
+\end{code}
+
+Corrects e-mails and affiliations in a GraphML file by asking the GitHub REST API (useful when commits carry \texttt{users.\allowbreak{}noreply.\allowbreak{}github.\allowbreak{}com} addresses). \texttt{OUTPUT} defaults to \texttt{\textless{}input\textgreater{}.\allowbreak{}out.\allowbreak{}graphml}. A token is read from \texttt{-\/-config} (default \texttt{config.\allowbreak{}ini}) or from environment variables. Responses are cached in an SQLite file (\texttt{-\/-cache-\allowbreak{}file}, or \texttt{-\/-no-\allowbreak{}cache}). When the rate limit is reached, the command waits for the reset, at most three times; \texttt{-\/-no-\allowbreak{}wait} stops with exit code 1 instead; \texttt{-\/-skip-\allowbreak{}api-\allowbreak{}test} skips the initial access test (not recommended). This command needs a personal token and the network, so it was \textbf{not run} for this manual; do not put the token in your repository.
+
+\hypertarget{sec:5.10}{%
+\subsection{\texorpdfstring{\texttt{scrap-\allowbreak{}repo-\allowbreak{}repositories-\allowbreak{}logs}: experimental}{scrap-repo-repositories-logs: experimental}}\label{sec:5.10}}
+
+\begin{code}
+scrap-repo-repositories-logs INPUT_DIR [--releases [RELEASE ...]] [-v]
+\end{code}
+
+Lists the remote branches of a local clone, checks out each one and prints the first and last commit date per branch; \texttt{-\/-releases} limits the work to named releases. It is \textbf{experimental}: on a repository without remote branches (like the Lumen repository) it stops with an \texttt{IndexError}. Use it only on a normal clone. \fixed{} It now says that no remote branches were found and exits with code 1.
+
+\hypertarget{sec:6}{%
+\section{Worked examples on the synthetic project}\label{sec:6}}
+
+Each example changes one thing in the Lumen run and says what moved. Figures show the real outputs; nodes are coloured by affiliation (blue acme, orange borealis, green cobalt, purple gmail, grey github).
+
+\hypertarget{sec:6.1}{%
+\subsection{Baseline: who edits what, and when}\label{sec:6.1}}
+
+\begin{code}
+scrapLog -r lumen.IN
+\end{code}
+
+The history below shows who committed when. The baseline network ties every pair of developers who ever edited the same file, giving 10 nodes and 32 edges: a density of 0.71 and an average clustering coefficient of 0.82, as printed by \texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics}. A network this dense is typical of a small project in which a few files (README, CHANGELOG, \texttt{src/\allowbreak{}core.\allowbreak{}py}) are touched by many people. Hana is absent: her only files were never touched by anyone else.
+
+\begin{figure}
+\hypertarget{fig:timeline}{%
+\centering
+\includegraphics[width=0.95\textwidth,height=\textheight]{figures/fig-timeline.pdf}
+\caption{The 19 commits of Lumen, one dot per commit, dot size = files touched, colour = organization.}\label{fig:timeline}
+}
+\end{figure}
+
+\begin{figure}
+\hypertarget{fig:default}{%
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/fig-default.pdf}
+\caption{Baseline network, 10 developers and 32 edges (\texttt{scrapLog\ -r\ lumen.\allowbreak{}IN}).}\label{fig:default}
+}
+\end{figure}
+
+\hypertarget{sec:6.2}{%
+\subsection{Remove the noise: bots, service accounts, project-wide files}\label{sec:6.2}}
+
+\begin{code}
+# 9 nodes, 27 edges
+scrapLog -r lumen.IN --exclude-bots
+# 8 nodes, 23 edges
+scrapLog -r lumen.IN --exclude-bots --bots bots-extra.txt
+# 8 nodes, 22 edges
+scrapLog -r lumen.IN --exclude-hub-files
+\end{code}
+
+The built-in rules recognise \texttt{dependabot{[}bot{]}}, but not \texttt{nightly@\allowbreak{}acme.\allowbreak{}example}. A \texttt{bots-\allowbreak{}extra.\allowbreak{}txt} file with one line, \texttt{nightly@\allowbreak{}acme.\allowbreak{}example} (or a pattern such as \texttt{re:\^{}nightly}), adds it. Excluding project-wide files such as README and CHANGELOG removes the ties that exist only because everybody updates the same document: two developers drop out entirely, because they edited nothing else. Bots matter because they are frequent, impersonal committers \citep{dey2020detecting}.
+
+\begin{figure}
+\hypertarget{fig:nobots}{%
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/fig-nobots.pdf}
+\caption{The same project with the bot's address listed in \texttt{-fe}: 9 developers, 27 edges.}\label{fig:nobots}
+}
+\end{figure}
+
+\hypertarget{sec:6.3}{%
+\subsection{Ask for ties that are recent or repeated}\label{sec:6.3}}
+
+\begin{code}
+# 10 nodes, 18 edges
+scrapLog -r lumen.IN --coedit-window 30d
+# 7 nodes, 9 edges
+scrapLog -r lumen.IN --min-coedits 2
+scrapLog -r lumen.IN --min-coedits 2 --max-coedits 3
+\end{code}
+
+A 30-day window keeps only pairs whose edits to a file were at most 30 days apart, so ties that rest on a January edit and a March edit disappear: the edge count falls from 32 to 18 and clustering from 0.82 to 0.27. Requiring two co-edits keeps the 9 pairs that collaborated repeatedly. The figures compare the baseline with the 30-day window and with the two-co-edit threshold.
+
+\begin{figure}
+\hypertarget{fig:window}{%
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/fig-window.pdf}
+\caption{\texttt{-\/-coedit-\allowbreak{}window\ 30d}: 10 developers, 18 edges.}\label{fig:window}
+}
+\end{figure}
+
+\begin{figure}
+\hypertarget{fig:min2}{%
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/fig-min2.pdf}
+\caption{\texttt{-\/-min-\allowbreak{}coedits\ 2}: 7 developers, 9 edges.}\label{fig:min2}
+}
+\end{figure}
+
+\begin{figure}
+\hypertarget{fig:metrics4}{%
+\centering
+\includegraphics[width=1\textwidth,height=\textheight]{figures/fig-metrics4.pdf}
+\caption{\texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics} on four networks (all.graphml, no-bots.graphml, window30d.graphml, min2.graphml). The per-file panels are labelled by file name, and the names were made distinct before this run.}\label{fig:metrics4}
+}
+\end{figure}
+
+\hypertarget{sec:6.4}{%
+\subsection{Look past the hotspot}\label{sec:6.4}}
+
+\begin{code}
+# ignores README.md
+scrapLog -r lumen.IN --ignore-top-hotspot-files 1
+# 7 nodes, 12 edges
+scrapLog -r lumen.IN --ignore-files-with-more-than-developers 4
+\end{code}
+
+In most projects a few files are edited by almost everyone. They connect the whole team and hide the structure. \texttt{README.\allowbreak{}md} was edited by 6 of the 10 developers; ignoring it gives 9 nodes and 23 edges. The tool lists what it ignored in \texttt{\textless{}out\textgreater{}.\allowbreak{}ignored-\allowbreak{}files.\allowbreak{}csv}, so the choice is documented.
+
+\hypertarget{sec:6.5}{%
+\subsection{Who is who: identities, mailmap, AI agents and co-authors}\label{sec:6.5}}
+
+Alice commits from two addresses. The identity table flags them \texttt{same\_\allowbreak{}name}; a \texttt{.mailmap} file settles it:
+
+\begin{code}
+# mailmap
+Alice Archer <alice@acme.example> <alice.archer@gmail.com>
+
+scrapLog -r lumen.IN --mailmap mailmap      # 9 nodes, 27 edges
+\end{code}
+
+Identity resolution is a classic problem of mining software repositories \citep{bird2006mining}. In the trailer log, Elena's commit of 2026-03-10 credits Femi and an AI assistant:
+
+\begin{code}
+# 11 nodes, 35 edges
+scrapLog -r lumen-trailers.IN --co-authors
+# 10 nodes, 32 edges
+scrapLog -r lumen-trailers.IN --co-authors --exclude-ai-agents
+# 11 nodes, 35 edges (node claude@ai-agent)
+scrapLog -r lumen-trailers.IN --co-authors --ai-agent-nodes
+\end{code}
+
+With \texttt{-\/-co-\allowbreak{}authors} the assistant becomes a developer tied to Dmitri, Elena and Femi (3 extra edges). \texttt{-\/-exclude-\allowbreak{}ai-\allowbreak{}agents} removes it again; \texttt{-\/-ai-\allowbreak{}agent-\allowbreak{}nodes} keeps all agents of one family as one node so that you can study them as a group.
+
+\hypertarget{sec:6.6}{%
+\subsection{Renames}\label{sec:6.6}}
+
+When Carla renames \texttt{src/\allowbreak{}io.\allowbreak{}py} to \texttt{src/\allowbreak{}storage.\allowbreak{}py}, later edits of the new path are, in effect, edits of the old file. With a log made by \texttt{git\ log\ -\/-name-\allowbreak{}status\ -M} and \texttt{-\/-follow-\allowbreak{}renames}, the tool follows the file:
+
+\begin{code}
+scrapLog -r lumen-renames.IN --follow-renames
+\end{code}
+
+The number of pairs does not change (32), but the co-edit total grows from 42 to 45: the pairs Ben--Carla, Ben--Dmitri and Carla--Dmitri each gain one co-edit. Only exact renames (git status \texttt{R100}) are followed.
+
+\hypertarget{sec:6.7}{%
+\subsection{Three weights}\label{sec:6.7}}
+
+\begin{code}
+# co-edits
+scrapLog -r lumen.IN -t inter_individual_graph_weighted
+scrapLog -r lumen.IN -t inter_individual_graph_weighted --weight-by file-commits
+scrapLog -r lumen-numstat.IN -t inter_individual_graph_weighted --weight-by lines
+\end{code}
+
+The default weight counts co-edits. \texttt{file-\allowbreak{}commits} counts every shared file separately, so two developers who change three common files in one commit weigh 3 rather than 1. \texttt{lines} weighs by the lines that the later commit added and deleted in the shared files, with a minimum of 1 per file: for the two Borealis developers, Carla and Dmitri, it gives 11 where counting co-edits gives 2. Which weight is right depends on the question: frequency of interaction, breadth of shared code or amount of change. Weighted ties call for weighted measures \citep{barrat2004architecture,opsahl2010node}.
+
+\begin{figure}
+\hypertarget{fig:weighted}{%
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/fig-weighted.pdf}
+\caption{Weighted network (\texttt{-t\ inter\_\allowbreak{}individual\_\allowbreak{}graph\_\allowbreak{}weighted}): edge width grows with the number of co-edits.}\label{fig:weighted}
+}
+\end{figure}
+
+\hypertarget{sec:6.8}{%
+\subsection{From people to organizations}\label{sec:6.8}}
+
+\begin{code}
+transform-nofi-2-nofo lumen.NetworkFile.graphML -o orgs.graphml
+report-nofo orgs.graphml
+\end{code}
+
+The 10 developers become 5 organizations (acme, borealis, cobalt, gmail and github, the bot's affiliation) joined by 8 weighted ties. The weight is the number of developer pairs behind a tie: acme--cobalt is 6, acme--gmail 4. \texttt{report-\allowbreak{}nofo} ranks acme first (degree 4, weighted degree 16). Individuals who use personal addresses end up in the \texttt{gmail} node, which is why Section~\ref{sec:7.4} asks you to treat affiliations with care.
+
+\begin{figure}
+\hypertarget{fig:orgs}{%
+\centering
+\includegraphics[width=0.65\textwidth,height=\textheight]{figures/fig-orgs.pdf}
+\caption{Network of organizations from \texttt{transform-\allowbreak{}nofi-\allowbreak{}2-\allowbreak{}nofo}: 5 nodes, 8 ties; the label is the number of developer pairs behind each tie.}\label{fig:orgs}
+}
+\end{figure}
+
+\hypertarget{sec:6.9}{%
+\subsection{What each option does, side by side}\label{sec:6.9}}
+
+The chart summarises every scenario of this section and of Section~\ref{sec:5}: the same log, one option each. The sharpest drops come from \texttt{-\/-min-\allowbreak{}coedits\ 2}, \texttt{-\/-ignore-\allowbreak{}files-\allowbreak{}with-\allowbreak{}more-\allowbreak{}than-\allowbreak{}developers\ 4} and the combined filters.
+
+\begin{figure}
+\hypertarget{fig:scenarios}{%
+\centering
+\includegraphics[width=1\textwidth,height=\textheight]{figures/fig-scenarios.pdf}
+\caption{Nodes and edges after each option, on the same log (the last bars are the 2-commit malformed-address test log).}\label{fig:scenarios}
+}
+\end{figure}
+
+\hypertarget{sec:7}{%
+\section{Reading the outputs}\label{sec:7}}
+
+\hypertarget{sec:7.1}{%
+\subsection{The files}\label{sec:7.1}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.3200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.6800}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+File
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Content
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{\textless{}log\textgreater{}.\allowbreak{}NetworkFile.\allowbreak{}graphML} & Unweighted network. Nodes are numbered; each carries \texttt{e-\allowbreak{}mail}, \texttt{color} and \texttt{affiliation}. Graph-level attributes \texttt{scraplog\_\allowbreak{}tool}, \texttt{scraplog\_\allowbreak{}version}, \texttt{scraplog\_\allowbreak{}parameters}, \texttt{scraplog\_\allowbreak{}inputs} record how it was made. \\
+\texttt{\textless{}log\textgreater{}.\allowbreak{}WeightedNetwork.\allowbreak{}graphML} & The same, with a \texttt{weight} on every edge. \\
+\texttt{\textless{}log\textgreater{}.\allowbreak{}temporal.\allowbreak{}graphml.\allowbreak{}zip} & One GraphML file in which every edge has a \texttt{time} (1-second resolution). \\
+\texttt{\textless{}out\textgreater{}.\allowbreak{}edges.\allowbreak{}csv} & \texttt{source,\ target,\ weight,\ first\_\allowbreak{}ts,\ last\_\allowbreak{}ts,\ first\_\allowbreak{}ts\_\allowbreak{}utc,\ last\_\allowbreak{}ts\_\allowbreak{}utc,\ coedits}. Times keep the author's time zone and are repeated in UTC. \\
+\texttt{\textless{}out\textgreater{}.\allowbreak{}identities.\allowbreak{}csv} & \texttt{original\_\allowbreak{}name,\ original\_\allowbreak{}email,\ name,\ email,\ commits,\ co\_\allowbreak{}authored,\ possible\_\allowbreak{}duplicate,\ bot,\ ai\_\allowbreak{}agent}. \\
+\texttt{\textless{}out\textgreater{}.\allowbreak{}ignored-\allowbreak{}files.\allowbreak{}csv}, \texttt{\textless{}out\textgreater{}.\allowbreak{}renames.\allowbreak{}csv} & Written only with \texttt{-\/-ignore-\allowbreak{}top-\allowbreak{}hotspot-\allowbreak{}files} / \texttt{-\/-ignore-\allowbreak{}files-\allowbreak{}with-\allowbreak{}more-\allowbreak{}than-\allowbreak{}developers} and with \texttt{-\/-follow-\allowbreak{}renames}. \\
+\texttt{\textless{}name\textgreater{}\_\allowbreak{}report.\allowbreak{}xls}, \texttt{\textless{}prefix\textgreater{}.\allowbreak{}xls} & Spreadsheets from \texttt{report-\allowbreak{}nofi} and \texttt{report-\allowbreak{}nofo}. \\
+\texttt{\textless{}name\textgreater{}\_\allowbreak{}\textless{}layout\textgreater{}.\allowbreak{}png/\allowbreak{}.\allowbreak{}pdf} & Figures from the visualizers. \\
+\end{longtable}
+
+The \texttt{\#} lines at the top of each CSV repeat the tool version, the options and the SHA-256 of the input log, so a result can be traced to its input.
+
+\hypertarget{sec:7.2}{%
+\subsection{The measures}\label{sec:7.2}}
+
+\texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics}, \texttt{report-\allowbreak{}nofi} and \texttt{report-\allowbreak{}nofo} describe the network with standard measures. This is what each one says and where it comes from.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Degree and average degree.} The number of ties of a developer, and its mean over the network. In Lumen the average degree is 6.4 in the baseline and 3.6 with a 30-day window.
+\item
+  \textbf{Density.} The share of possible ties that exist (0.71 in the baseline, 0.40 with the window). Dense networks are common in small projects; compare density only between networks of similar size.
+\item
+  \textbf{Clustering coefficient.} The tendency of a developer's partners to be partners of one another \citep{watts1998collective}. The baseline gives 0.82, the 30-day window 0.27: much of the baseline closeness comes from files that were edited at long intervals.
+\item
+  \textbf{Connected components and largest-component share.} Whether the network falls into separate groups. Lumen is one component, because every developer in the network shares at least one file with someone.
+\item
+  \textbf{Degree centrality and weighted degree.} \emph{Degree centrality} is the degree divided by the maximum possible degree, the simplest of the centrality concepts discussed by \citet{freeman1978centrality}. \emph{Weighted degree} (strength) sums the weights of a node's ties and is the natural measure for the weighted and organization networks \citep{barrat2004architecture}. \citet{opsahl2010node} show that degree and weight can be combined with a tuning parameter if you want to reward both many partners and strong ties.
+\item
+  \textbf{Temporal networks.} A temporal network keeps \emph{when} each tie happened, which is needed for questions about order, bursts and the evolution of collaboration \citep{holme2012temporal}. The measures above treat the network as static and ignore time.
+\end{itemize}
+
+\hypertarget{sec:7.3}{%
+\subsection{What the reports show}\label{sec:7.3}}
+
+\texttt{report-\allowbreak{}nofi} lists the largest organizations and the most connected individuals; \texttt{report-\allowbreak{}nofo} lists organizations by degree, weighted degree and degree centrality. In Lumen's organization network, acme and cobalt are both fully connected (degree centrality 1.0); acme leads on weighted degree with 16, cobalt follows with 13. Both reports are for orientation. For tests, regressions or temporal models, export the GraphML file and analyse it in a statistical environment.
+
+\hypertarget{sec:7.4}{%
+\subsection{Validity: what a co-editing tie does and does not mean}\label{sec:7.4}}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Co-editing is not communication.} Two developers who edited one file are tied whether or not they ever spoke. A tie is evidence of \emph{shared code}, not of cooperation or conflict.
+\item
+  \textbf{A shared file can be a weak link.} Project-wide files (README, changelogs, configuration, lock files) create ties among people who never worked together. Use \texttt{-\/-exclude-\allowbreak{}hub-\allowbreak{}files}, \texttt{-\/-ignore-\allowbreak{}top-\allowbreak{}hotspot-\allowbreak{}files} or \texttt{-\/-ignore-\allowbreak{}files-\allowbreak{}with-\allowbreak{}more-\allowbreak{}than-\allowbreak{}developers}, and report the choice.
+\item
+  \textbf{Identities are inferred.} One person may use several addresses and one address may be shared. The tool never merges them silently: it reports \texttt{possible\_\allowbreak{}duplicate} rows and accepts a \texttt{-\/-mailmap}. GitHub ``noreply'' addresses hide the real address and affiliation; the GitHub data used in much research has well-known perils \citep{kalliamvakou2014promises}, and \texttt{deanonymize-\allowbreak{}github-\allowbreak{}users} is the corrective step. Alias resolution has a long history in the field \citep{bird2006mining}.
+\item
+  \textbf{Affiliation is a proxy.} It comes from the e-mail domain. Developers on \texttt{gmail} may work for any company; consultants may use a client's address; domains change when firms are acquired. Treat the affiliation as a first approximation, check the largest groups by hand and, if you aggregate organizations with \texttt{-a}, publish the mapping file.
+\item
+  \textbf{Bots and agents are developers to the tool.} Report the setting you used: \texttt{-\/-exclude-\allowbreak{}bots} and \texttt{-\/-exclude-\allowbreak{}ai-\allowbreak{}agents} decide whether they count \citep{dey2020detecting}.
+\item
+  \textbf{Developers without co-edits are invisible.} Use \texttt{solo-\allowbreak{}contributors} to say how many.
+\item
+  \textbf{A log is a sample of history.} Squashed merges, rewritten history and vendored files change what \texttt{git\ log} shows.
+\end{itemize}
+
+\hypertarget{sec:7.5}{%
+\subsection{How the numbers in this manual were checked}\label{sec:7.5}}
+
+Every network in this manual was produced by v1.3-Dão on the Lumen logs. In addition, a separate Python script, written only from the co-edit definition of Section~\ref{sec:3.3} and not importing the tool, computed the expected edge list and weights for 29 option combinations (a thirtieth, the malformed-address case, was checked for exit status and size only). The tool's output matched in every one, including the weights of Section~\ref{sec:6.7} and the renamed-file case of Section~\ref{sec:6.6}. Thirteen further runs checked the error paths of Section~\ref{sec:5.1}: each stopped with the documented message and exit code (1 or 3). The first comparison disagreed on one weight: the fault was in the checking script, which had not expanded git's compact rename notation \texttt{src/\allowbreak{}\{io.\allowbreak{}py\ =\allowbreak{}\textgreater{}\ storage.\allowbreak{}py\}}; the tool was right. The whole check was run again on the repository after the corrections marked \fixed{} in this manual, with the same result: 43 of 43.
+
+\hypertarget{sec:8}{%
+\section{Troubleshooting and FAQ}\label{sec:8}}
+
+\hypertarget{sec:8.1}{%
+\subsection{Error messages and what to do}\label{sec:8.1}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.6000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Message or symptom
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cause and remedy
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ModuleNotFoundError:\ No\ module\ named\ \textquotesingle{}tkinter\textquotesingle{}} when \texttt{networkx\_\allowbreak{}temporal} is imported & Some \texttt{networkx-\allowbreak{}temporal} 1.4.x releases import \texttt{turtle}, which needs Tk. Stay on 1.3.x (the package pins \texttt{\textgreater{}=\allowbreak{}1.\allowbreak{}3,\allowbreak{}\textless{}1.\allowbreak{}4}) or install Tk: \texttt{sudo\ apt\ install\ python3-\allowbreak{}tk} (Debian/Ubuntu), \texttt{sudo\ dnf\ install\ python3-\allowbreak{}tkinter} (Fedora), \texttt{brew\ install\ python-\allowbreak{}tk} (Homebrew). \\
+A file dialog appears, or a Tk error occurs, when you start \texttt{nofi-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer} & You gave no input file, so it asks for one. Pass the file as an argument. \\
+\texttt{outfilename\ must\ finish\ with\ .\allowbreak{}graphml\ extension} & \texttt{-o} needs a name ending in \texttt{.graphml}. \\
+\texttt{Conflicting\ extension\ filters:\ {[}\textquotesingle{}.\allowbreak{}py\textquotesingle{}{]}\ appear\ in\ both\ -ie\ and\ -xe} & The same extension is in the include and exclude lists. \texttt{-\/-code-\allowbreak{}only} adds the source-code extensions to \texttt{-ie}, so \texttt{-\/-code-\allowbreak{}only\ -xe\ .\allowbreak{}py} conflicts too. \\
+\texttt{-\/-weight-\allowbreak{}by\ lines:\ the\ log\ has\ no\ -\/-numstat\ lines} & Re-create the log with \texttt{git\ log\ -\/-pretty=\allowbreak{}format:"=\allowbreak{}=\allowbreak{}\%an;\%ae;\%ad=\allowbreak{}=\allowbreak{}"\ -\/-numstat\ -\/-summary\ -M}. \\
+\texttt{Invalid\ -\/-coedit-\allowbreak{}window:\ \textquotesingle{}0\textquotesingle{}\ must\ be\ greater\ than\ zero} & Use a positive number with \texttt{s}, \texttt{m}, \texttt{h} or \texttt{d}. \\
+\texttt{-\/-exclude-\allowbreak{}ai-\allowbreak{}agents\ and\ -\/-ai-\allowbreak{}agent-\allowbreak{}nodes\ cannot\ be\ used\ together} & Choose one: exclude agents, or count each family as a node. \\
+\texttt{Loading\ a\ saved\ change\ log\ (-l)\ is\ not\ implemented\ yet} & \texttt{-l} is reserved. Rebuild from the raw log. \\
+\texttt{Temporal\ network\ time\ resolution\ N\ is\ not\ implemented\ yet} & Only \texttt{-tntr\ 1} works. \\
+\texttt{Unknown\ network\ type} & The two \texttt{LOC} types are accepted by the parser but not exported in v1.3. Use one of the three types of Section~\ref{sec:3.4}. \\
+\texttt{Invalid\ email\ format:\ \textquotesingle{}name\textquotesingle{}\ (commit\ left\ out;\ -\/-keep-\allowbreak{}malformed-\allowbreak{}emails\ keeps\ it)} & A commit author address has no \texttt{@} or nothing on one side. Fix the history with a mailmap or keep the commits with \texttt{-\/-keep-\allowbreak{}malformed-\allowbreak{}emails}. If every commit is affected, the run ends with exit code 3. \\
+Exit code 3 & Valid log, but no network: nobody co-edited anything after your filters. Loosen the filters, or check that the log has more than one author. \\
+\texttt{IndexError} from \texttt{scrap-\allowbreak{}repo-\allowbreak{}repositories-\allowbreak{}logs} & The repository has no remote branches. The command is experimental; use it on a normal clone. \fixed{} A clear message and exit code 1 instead. \\
+The run seems to hang with \texttt{-d} & Debug mode waits for \texttt{y/\allowbreak{}n} answers after each stage. Answer \texttt{y} to carry on after each stage; \texttt{n} aborts. \fixed{} The \texttt{-\/-help} text now says so. \\
+\end{longtable}
+
+\hypertarget{sec:8.2}{%
+\subsection{Questions that come up}\label{sec:8.2}}
+
+\textbf{Why is a developer I know missing from the network?} Either all their files were edited only by them (see \texttt{solo-\allowbreak{}contributors}), or their commits were removed by a filter (\texttt{-\/-exclude-\allowbreak{}bots}, \texttt{-fe}, a file filter that removes all their files, or an unparsable address).
+
+\textbf{Why does the console say 45 "Unique Edges (Pairs)" when the network has 32 edges?} The table counts time-stamped edges: 45 at the level of files, 42 after merging files into co-edits. The 32 distinct pairs are what the network contains (Section~\ref{sec:4}). \fixed{} The table now reports \emph{Time-stamped Edges} and \emph{Distinct Pairs} separately.
+
+\textbf{Why does the bot show as \texttt{dependabot} in the console table, but as \texttt{dependabot{[}bot{]}} in the CSV?} The console table treats square brackets as formatting and hides them. The CSV files keep the full address; rely on them. \fixed{} The console now shows \texttt{{[}bot{]}} too.
+
+\textbf{The figures from \texttt{nofi-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer} have no names on the nodes.} By design: the visualizer labels organizations through colours and a legend (\texttt{-l}, \texttt{-lt\ top10}). For labelled figures of small networks, load the GraphML in NetworkX and draw the \texttt{e-\allowbreak{}mail} attribute; the figures in Section~\ref{sec:6} were made that way.
+
+\textbf{Which \texttt{-s} do I use?} It means \emph{save the filtered graph} in \texttt{nofi-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer} and \emph{show the plot} in \texttt{nofo-\allowbreak{}graphml-\allowbreak{}network-\allowbreak{}visualizer}, and \texttt{-\/-save} on \texttt{scrapLog} saves the parsed log. Read the help before scripting.
+
+\textbf{Can I make a network for a period only?} Yes: limit the log with Git (\texttt{git\ log\ -\/-since=\allowbreak{}2026-\allowbreak{}01-\allowbreak{}01\ -\/-until=\allowbreak{}2026-\allowbreak{}02-\allowbreak{}01\ .\allowbreak{}.\allowbreak{}.}). One log per period then gives one network per period, which \texttt{compare-\allowbreak{}nofi-\allowbreak{}metrics} can plot side by side. The synthetic logs \texttt{lumen-\allowbreak{}2026-\allowbreak{}01.\allowbreak{}IN}, \texttt{-02} and \texttt{-03} were made this way.
+
+\textbf{What time zone are the dates in?} The author's own, as Git recorded it. The edge list gives both the original time and UTC.
+
+\textbf{Does it work on a huge repository?} This manual did not benchmark large repositories. The tool compares the editors of each file, so files edited by very many developers cost the most; for a large project, restrict the log by period or path, and consider the hub-file options of Section~\ref{sec:6.4}.
+
+\textbf{The container build fails with \texttt{curl:\ (56)\ .\allowbreak{}.\allowbreak{}.\ unexpected\ eof} or a \texttt{Deadline\allowbreak{}Exceeded} while pulling the image.} These are network failures, not errors in the files. Pull the base image first (\texttt{docker\ pull\ python:3.\allowbreak{}12-\allowbreak{}slim}), retry on a steadier connection, or add a retry loop around the download in the \texttt{Dockerfile}.
+
+\textbf{GitHub API rate limits.} \texttt{deanonymize-\allowbreak{}github-\allowbreak{}users} asks GitHub for each unknown address. Unauthenticated access allows very few requests per hour; use a personal access token (kept outside the repository), keep the SQLite cache so that repeated runs ask nothing twice, and add \texttt{-\/-no-\allowbreak{}wait} in automated jobs so that they stop instead of waiting.
+
+\hypertarget{sec:9}{%
+\section{How to cite ScrapLogGit2Net}\label{sec:9}}
+
+The repository carries a \texttt{CITATION.\allowbreak{}cff} file, so GitHub's ``Cite this repository'' button and reference managers such as Zotero read it directly. The values below are taken from it (version 1.3-Dão, released 2026-12-04).
+
+\textbf{Cite the software, with the version DOI.} Each release has its own Zenodo DOI, which points to exactly the code you used; the DOI of the whole record always resolves to the latest release.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+What
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+DOI
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{This manual's version, v1.3 ``Dão''} & \textbf{10.5281/zenodo.24831872} \\
+All versions (resolves to the latest) & 10.5281/zenodo.23964329 \\
+v1.2 ``colares'' / v1.1 ``borba'' / v1.0 ``alvarinho'' & 10.5281/zenodo.24651537 / 10.5281/zenodo.24106482 / 10.5281/zenodo.23964330 \\
+\end{longtable}
+
+\textbf{Text form.}
+
+\begin{quote}
+Teixeira, J. A. (2026). \emph{ScrapLogGit2Net: Inter-Individual and Inter-Organizational Co-Editing Networks from Git Logs} (Version 1.3-Dão) {[}Computer software{]}. University of Jyväskylä. https://doi.org/10.5281/zenodo.24831872
+\end{quote}
+
+\textbf{BibTeX.}
+
+\begin{code}
+@software{teixeira2026scraplog,
+  author = {Teixeira, Jos{\'e} Apolin{\'a}rio},
+  title = {{ScrapLogGit2Net}: Inter-Individual and Inter-Organizational
+             Co-Editing Networks from Git Logs},
+  version = {1.3-D{\~a}o},
+  year = {2026},
+  month = dec,
+  doi = {10.5281/zenodo.24831872},
+  url = {https://github.com/jaateixeira/ScrapLogGit2Net},
+  license = {GPL-3.0-only}
+}
+
+@article{teixeira2015lessons,
+  author = {Teixeira, Jose and Robles, Gregorio and
+             Gonz{\'a}lez-Barahona, Jes{\'u}s M.},
+  title = {Lessons learned from applying social network analysis on an
+             industrial {Free/Libre/Open Source Software} ecosystem},
+  journal = {Journal of Internet Services and Applications},
+  volume = {6},
+  number = {1},
+  pages = {14},
+  year = {2015},
+  doi = {10.1186/s13174-015-0028-2}
+}
+\end{code}
+
+\textbf{The article to cite for the method.} The README names the 2015 article above as the description of how the tool builds networks from git logs, and asks you to cite the software itself; when you describe the method, cite both. In v1.3-Dão, \texttt{CITATION.\allowbreak{}cff} and the README give its pages as 1--27; the publisher's record (Crossref) gives it as article number 14, which is what the BibTeX entry above uses. \fixed{} Both now say article 14.
+
+\textbf{Make your own result citable.} Four habits make a network reproducible, and each is supported by the tool:
+
+\begin{itemize}
+\tightlist
+\item
+  State the version (\texttt{scrapLog\ -\/-version}) and quote the options. They are stored in the \texttt{scraplog\_\allowbreak{}parameters} attribute of every GraphML file and in the \texttt{\#} header of every CSV.
+\item
+  Archive the raw log, or at least its SHA-256, which is in \texttt{scraplog\_\allowbreak{}inputs}. The tool gives byte-identical output for the same input.
+\item
+  Name each filter you applied (bots, hub files, windows, thresholds) and the number of nodes and edges before and after.
+\item
+  Publish mapping files (\texttt{-a}, \texttt{-\/-mailmap}, \texttt{-\/-bots}, \texttt{-fe}, \texttt{-ff}) next to your data.
+\end{itemize}
+
+\textbf{Template for a methods section.} \emph{``Co-editing networks were built with ScrapLogGit2Net v1.3-Dão (Teixeira 2026; doi 10.5281/zenodo.24831872) from the Git log of {[}repository{]} on {[}date{]} (SHA-256 {[}hash{]}). Developers were identified by commit address; two developers were tied when they edited the same file \citep{teixeira2015lessons}. We {[}excluded bots with \ldots, ignored \ldots, used a window of \ldots{]}. The resulting network has {[}N{]} developers and {[}M{]} ties.''}
+
+\textbf{Citing this manual.} This manual describes v1.3-Dão. Its source is in the repository under \texttt{docs/\allowbreak{}manual/}, so the release archives that follow v1.3-Dão on Zenodo contain it. Cite the software release you used and, if you need to point to the manual itself, add its title, \texttt{docs/\allowbreak{}manual/\allowbreak{}scraplog-\allowbreak{}manual.\allowbreak{}pdf} and the version.
+
+\hypertarget{sec:10}{%
+\section{References}\label{sec:10}}
+
+All DOIs below were checked against their Crossref records on 2026-12-05.
+
+\manualbibliography
+
+\hypertarget{sec:reproducing}{%
+\section*{Reproducing this manual}\label{sec:reproducing}}
+\addcontentsline{toc}{section}{Reproducing this manual}
+
+Everything needed to rebuild the examples is in \texttt{docs/\allowbreak{}manual/\allowbreak{}examples/}: the synthetic logs (\texttt{logs/}), the configuration files (\texttt{cfg/}) and three scripts. From the repository root, with ScrapLogGit2Net installed:
+
+\begin{code}
+# rebuild the repository and its logs
+bash docs/manual/examples/scripts/make_synth_repo.sh /tmp/lumen
+# 43 scenarios, independent check
+python3 docs/manual/examples/scripts/verify_all.py --out lumen-out
+# redraw docs/manual/figures/
+python3 docs/manual/examples/scripts/figs.py --runs lumen-out
+# build the PDF (LuaLaTeX)
+make -C docs/manual
+\end{code}
+
+The logs that \texttt{make\_\allowbreak{}synth\_\allowbreak{}repo.\allowbreak{}sh} writes are identical to the ones in \texttt{logs/}, and \texttt{figs.\allowbreak{}py} writes the same figure files on every run.
+
+\end{document}

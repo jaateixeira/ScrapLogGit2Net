@@ -1,0 +1,22 @@
+==Alice Archer;alice@acme.example;Mon Jan 26 10:00:00 2026 +0200==
+src/cli.py
+
+==Elena Estrada;elena@cobalt.example;Tue Jan 20 16:20:00 2026 +0000==
+README.md
+src/cli.py
+
+==Dmitri Dvorak;dmitri@borealis.example;Wed Jan 14 11:00:00 2026 +0100==
+docs/guide.md
+src/io.py
+
+==Carla Costa;carla@borealis.example;Mon Jan 12 14:00:00 2026 -0500==
+src/core.py
+src/io.py
+
+==Ben Brandt;ben@acme.example;Wed Jan 7 10:30:00 2026 +0200==
+src/core.py
+tests/test_core.py
+
+==Alice Archer;alice@acme.example;Mon Jan 5 09:00:00 2026 +0200==
+README.md
+src/core.py

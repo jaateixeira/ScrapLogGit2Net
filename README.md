@@ -53,6 +53,7 @@ For more information, see the publication and related website:
 - **Problem:** it is hard to figure out who works with whom in complex software projects.
 - **Input:** a Git repository and its commit log.
 - **Output:** social networks that capture who codes with whom in a repository (note that a software project can have multiple repositories): networks of developers, or of the organizations they work for, saved as GraphML files.
+- **User manual:** [docs/manual/scraplog-manual.pdf](docs/manual/scraplog-manual.pdf) covers installation, every option of every command, worked examples with figures, how to read the outputs and how to cite the software.
 - **Vision:** a world where software co-production analytics put social network visualizations at the side of standard quantitative statistical data. All towards the improved management and engineering of complex software projects orchestrated on Git.
 
 # Installation
