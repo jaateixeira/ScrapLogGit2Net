@@ -89,6 +89,9 @@
 \renewenvironment{quote}{\begin{infobox}}{\end{infobox}}
 % Marks passages about behaviour that was corrected after release v1.3-Dão.
 \newcommand{\fixed}{{\color{fixgreen}\bfseries\small Fixed after v1.3-Dão:}}
+% Marks passages about behaviour that was changed (not a bug) after release v1.3-Dão.
+\definecolor{changeorange}{HTML}{B35900}
+\newcommand{\changed}{{\color{changeorange}\bfseries\small Changed after v1.3-Dão:}}
 
 % ---------------------------------------------------------------- references and links
 \usepackage[authoryear,round]{natbib}
@@ -178,7 +181,7 @@ This manual      & December 2026, \texttt{docs/manual/} in the repository\\
 \begin{infobox}
 \textbf{Manual for ScrapLogGit2Net v1.3-Dão} (\texttt{scrapLog --version} prints \texttt{1.3.0}; release tag \texttt{v1.3-Dão}; released 2026-12-04; licence GPL-3.0-only). Every command, option, output and number in this manual was produced by running that version on the synthetic repository described in Section~\ref{sec:4}, and every network was cross-checked against an independent re-implementation of the co-edit definition (43 of 43 scenarios agree; Section~\ref{sec:7.5}).
 
-Passages marked \fixed{} describe behaviour that was corrected in the repository after v1.3-Dão: console statistics and bracketed addresses, the \texttt{-d} help text, \texttt{scrap-repo-repositories-logs} without remote branches, labels in the compare commands, and the page numbers of the 2015 article. None of these corrections changes a network.
+Passages marked \fixed{} describe behaviour that was corrected in the repository after v1.3-Dão: console statistics and bracketed addresses, the \texttt{-d} help text, \texttt{scrap-repo-repositories-logs} without remote branches, labels in the compare commands, and the page numbers of the 2015 article. None of these corrections changes a network. Passages marked \changed{} describe a change of behaviour after v1.3-Dão: the periods and the developer identity of \texttt{solo-\allowbreak{}contributors} (Section~\ref{sec:5.8}).
 \end{infobox}
 
 \hypertarget{sec:1}{%
@@ -635,6 +638,16 @@ solo-contributors --log LOG [--project NAME] [--by-email] [--list-developers] [-
 \end{code}
 
 Reads the \textbf{raw log} (not a network) and counts developers who touched only files that nobody else touched, which is exactly who the co-editing network leaves out. \texttt{-\/-project} labels the output, \texttt{-\/-by-\allowbreak{}email} identifies authors by address, \texttt{-\/-list-\allowbreak{}developers} and \texttt{-\/-list-\allowbreak{}files} print the details, and \texttt{-\/-csv} writes \texttt{\textless{}log\textgreater{}\_\allowbreak{}solo\_\allowbreak{}summary.\allowbreak{}csv} and \texttt{\textless{}log\textgreater{}\_\allowbreak{}solo\_\allowbreak{}files.\allowbreak{}csv} next to the log. The study periods (\emph{pre}, \emph{washout} and \emph{post}) are built into the script: it reports each one that has commits, and "no commits in window" for the others. Check the printed window before quoting a percentage.
+
+\changed{} The periods are options now. Without them the tool reports the whole log as one period, \texttt{all}. \texttt{-\/-period NAME=START..END} sets a period of your own: repeat it for several, give dates as \texttt{YYYY-\allowbreak{}MM-\allowbreak{}DD} in UTC (both days included), and leave out START or END for an open end. Periods may overlap; a commit counts in every period that contains its date. \texttt{-\/-preset pytorch-\allowbreak{}foundation} gives the former \emph{pre}, \emph{washout} and \emph{post}. Developers are now identified by e-mail, like the nodes of a network, so the visible developers are the network\textquotesingle{}s nodes when \texttt{scrapLog} runs without filters; \texttt{-\/-by-\allowbreak{}name-\allowbreak{}and-\allowbreak{}email} gives the former \texttt{Name <email>} identity, and with the preset it reproduces the v1.3-Dão output exactly.
+
+\begin{code}
+solo-contributors --log lumen.IN --list-developers
+solo-contributors --log lumen.IN --period jan=2026-01-01..2026-01-31 --period feb-on=2026-02-01..
+solo-contributors --log pytorch.IN --preset pytorch-foundation --csv
+\end{code}
+
+On Lumen the first command reports 11 developers in the whole log: 10 visible, exactly the 10 nodes of the network in Section~\ref{sec:4}, and one solo-only developer, \texttt{hana@\allowbreak{}acme.\allowbreak{}example}.
 
 \hypertarget{sec:5.9}{%
 \subsection{\texorpdfstring{\texttt{deanonymize-\allowbreak{}github-\allowbreak{}users}: correct addresses through the GitHub API}{deanonymize-github-users: correct addresses through the GitHub API}}\label{sec:5.9}}
