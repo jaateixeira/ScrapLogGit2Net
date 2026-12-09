@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.3-Dão (checked on the 43 scenarios of the manual).
+No change to the networks themselves: the same log gives the same developers, ties, weights and times as v1.3-Dão (checked on the 43 scenarios of the manual). For scripts: `solo-contributors` now analyses the whole log and identifies developers by e-mail by default; `--preset pytorch-foundation --by-name-and-email` gives the v1.3-Dão numbers (see Changes).
+
+### Changes
+
+- **`solo-contributors` periods are options.** The pre/washout/post windows of the PyTorch Foundation study were fixed in the code, so other projects got "no commits in window". By default the tool now reports the whole log as one period, `all`. `--period NAME=START..END` (repeatable; UTC days, both included; either end may be left open) sets your own periods, which may overlap: a commit counts in every period that contains it. `--preset pytorch-foundation` gives the former windows. Bad periods stop with exit code 1.
+- **`solo-contributors` identifies developers by e-mail**, like the nodes of scrapLog's networks, so its visible developers line up with the network. `--by-name-and-email` gives the former `Name <email>` identity; `--by-email` is still accepted. With both options the v1.3-Dão output comes back byte for byte (checked on the TensorFlow test log and the manual's Lumen log).
 
 ### Documentation
 
@@ -19,7 +24,7 @@ No change to the networks themselves: the same log gives the same developers, ti
 
 ### Tests
 
-- 620 unit tests.
+- 640 unit tests.
 
 ## v1.3-Dão (2026-12-04)
 
